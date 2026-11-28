@@ -1,5 +1,5 @@
 ---
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizeRichText } from "../../lib/cms/sanitize-rich-text";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MermaidDiagrams from "../blog/MermaidDiagrams.astro";
 import Section from "../layout/Section.astro";
@@ -17,8 +17,8 @@ interface Props {
 
 const { post, localePaths, lang = "en" } = Astro.props;
 const copy = blogCopy[lang];
-const safeContent = post.content ? DOMPurify.sanitize(post.content) : null;
-const hasMermaidDiagrams = safeContent?.includes('class="mermaid"') ?? false;
+const safeContent = sanitizeRichText(post.content);
+const hasMermaidDiagrams = safeContent.includes('class="mermaid"');
 const formattedDate = post.publishedAt
   ? new Date(post.publishedAt).toLocaleDateString(
       lang === "pl" ? "pl-PL" : "en-GB",

@@ -8,6 +8,7 @@
   export let project: Project;
   export let projectBase = "/projects/";
   export let lang: "en" | "pl" = "en";
+  export let headingTag: "h2" | "h3" = "h3";
 
   let containerEl: HTMLElement;
   let contentEl: HTMLElement;
@@ -64,7 +65,12 @@
       <span class="text-base-content/55">{statusLabel}</span>
     </div>
 
-    <h3 class="mt-3 text-xl font-semibold leading-snug">{project.title}</h3>
+    <svelte:element
+      this={headingTag}
+      class="mt-3 text-xl font-semibold leading-snug"
+    >
+      {project.title}
+    </svelte:element>
     <p
       class="project-strip-card__summary mt-3 text-sm leading-relaxed text-base-content/68"
     >
@@ -108,10 +114,10 @@
       class="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-base-300 pt-5"
     >
       <a
-        href={projectBase + project.slug}
+        href={projectBase + project.slug + "/"}
         class="project-strip-card__link"
-        data-umami-event="project-case-study"
-        data-umami-event-project={project.slug}
+        data-analytics-event="project-case-study"
+        data-analytics-project={project.slug}
       >
         {caseStudyLabel}
         <ExternalLink size={15} aria-hidden="true" />
@@ -123,8 +129,8 @@
           class="project-strip-card__link"
           target="_blank"
           rel="noopener noreferrer"
-          data-umami-event="github-click"
-          data-umami-event-project={project.slug}
+          data-analytics-event="github-click"
+          data-analytics-project={project.slug}
         >
           <svg
             width="15"
@@ -147,8 +153,8 @@
           class="project-strip-card__link"
           target="_blank"
           rel="noopener noreferrer"
-          data-umami-event="project-live-demo"
-          data-umami-event-project={project.slug}
+          data-analytics-event="project-live-demo"
+          data-analytics-project={project.slug}
         >
           {liveDemoLabel}
           <ExternalLink size={15} aria-hidden="true" />

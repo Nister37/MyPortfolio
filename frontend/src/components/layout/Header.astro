@@ -631,8 +631,8 @@ function isActive(href: string) {
         target="_blank"
         rel="noopener noreferrer"
         download
-        data-umami-event="cv-download"
-        data-umami-event-language="en"
+        data-analytics-event="cv-download"
+        data-analytics-language="en"
       >
         🇬🇧 {copy.cvEnglish}
       </a>
@@ -642,8 +642,8 @@ function isActive(href: string) {
         target="_blank"
         rel="noopener noreferrer"
         download
-        data-umami-event="cv-download"
-        data-umami-event-language="pl"
+        data-analytics-event="cv-download"
+        data-analytics-language="pl"
       >
         🇵🇱 {copy.cvPolish}
       </a>
@@ -716,7 +716,10 @@ function isActive(href: string) {
     });
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && isMenuOpen) setOpen(false);
+      if (e.key === "Escape" && isMenuOpen) {
+        setOpen(false);
+        toggle.focus({ preventScroll: true });
+      }
     });
 
     menu.querySelectorAll("a").forEach((link) => {

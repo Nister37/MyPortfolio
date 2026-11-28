@@ -9,6 +9,7 @@
   export let projects: Project[] = [];
   export let projectBase = "/projects/";
   export let lang: "en" | "pl" = "en";
+  export let headingTag: "h2" | "h3" = "h3";
 
   let track: HTMLElement;
   let canScrollPrevious = false;
@@ -18,7 +19,6 @@
   let startY = 0;
   let startScrollLeft = 0;
   let dragging = false;
-  let suppressNextClick = false;
   let resizeObserver: ResizeObserver | undefined;
   let updateFrame: number | undefined;
   let wheelFrame: number | undefined;
@@ -148,7 +148,6 @@
     startY = event.clientY;
     startScrollLeft = track.scrollLeft;
     dragging = false;
-    track.setPointerCapture(event.pointerId);
   }
 
   function handlePointerMove(event: PointerEvent) {
@@ -166,6 +165,8 @@
         return;
       }
       if (Math.abs(deltaX) < dragThreshold) return;
+      // Capturing on pointerdown would retarget a link's click to the track.
+      track.setPointerCapture(event.pointerId);
       dragging = true;
       track.classList.add("is-dragging");
     }
@@ -176,7 +177,6 @@
 
   function handlePointerUp(event: PointerEvent) {
     if (event.pointerId !== activePointerId) return;
-    if (dragging) suppressNextClick = true;
     releasePointer(event.pointerId);
     scheduleControlUpdate();
   }
@@ -197,11 +197,10 @@
     track.classList.remove("is-dragging");
   }
 
-  function handleClick(event: MouseEvent) {
-    if (!suppressNextClick) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressNextClick = false;
+  function handlePointerLeave(event: PointerEvent) {
+    if (!dragging && event.pointerId === activePointerId) {
+      releasePointer(event.pointerId);
+    }
   }
 
   onMount(() => {
@@ -266,12 +265,13 @@
       on:pointermove={handlePointerMove}
       on:pointerup={handlePointerUp}
       on:pointercancel={handlePointerUp}
+      on:pointerleave={handlePointerLeave}
       on:lostpointercapture={handleLostPointerCapture}
-      on:click|capture={handleClick}
+      on:dragstart={(event) => event.preventDefault()}
     >
       {#each projects as project (project.slug)}
         <li data-project-card>
-          <ProjectCard {project} {projectBase} {lang} />
+          <ProjectCard {project} {projectBase} {lang} {headingTag} />
         </li>
       {/each}
     </ul>

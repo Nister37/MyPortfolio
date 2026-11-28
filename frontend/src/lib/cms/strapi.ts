@@ -27,11 +27,18 @@ export async function fetchFromStrapi<T>({
   return response.json() as Promise<T>;
 }
 
-export function resolveStrapiMediaUrl(url?: string): string | undefined {
-  if (!url) return undefined;
-  if (/^https?:\/\//i.test(url)) return url;
+function httpUrl(value: unknown, base?: string): string | undefined {
+  if (typeof value !== "string" || !value.trim()) return;
+  const url = URL.parse(value, base);
+  if (url && (url.protocol === "https:" || url.protocol === "http:")) {
+    return url.href;
+  }
+}
 
-  const root = STRAPI_URL.replace(/\/$/, "");
-  const path = url.startsWith("/") ? url : `/${url}`;
-  return `${root}${path}`;
+export function resolveStrapiMediaUrl(value: unknown): string | undefined {
+  return httpUrl(value, STRAPI_URL);
+}
+
+export function resolveExternalUrl(value: unknown): string | undefined {
+  return httpUrl(value);
 }

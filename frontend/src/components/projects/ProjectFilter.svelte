@@ -60,7 +60,12 @@
 
   {#if visibleProjects.length > 0}
     {#key selected}
-      <ProjectStrip projects={visibleProjects} {projectBase} {lang} />
+      <ProjectStrip
+        projects={visibleProjects}
+        {projectBase}
+        {lang}
+        headingTag="h2"
+      />
     {/key}
   {:else}
     <p class="py-12 text-center text-base-content/50">{labels.empty}</p>

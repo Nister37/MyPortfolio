@@ -43,6 +43,9 @@ importers:
       typescript:
         specifier: ^6.0.3
         version: 6.0.3
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       "@eslint/js":
         specifier: ^10.0.1
@@ -53,6 +56,9 @@ importers:
       "@iconify-json/simple-icons":
         specifier: ^1.2.100
         version: 1.2.101
+      "@playwright/test":
+        specifier: 1.65.1
+        version: 1.65.1
       "@tailwindcss/vite":
         specifier: ^4.3.3
         version: 4.3.4(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0)(sass@1.107.1)(yaml@2.9.1))
@@ -1210,6 +1216,14 @@ packages:
         integrity: sha512-SEeaJLb3qBNF/OaXnaR1NmmBbFYk1zC0ZH/52fATcRPLFg/p791YrcyFFy44Bo9sLaGuSuLp5Q6axbb/O+v/RA==,
       }
     engines: { node: ^14.18.0 || >=16.0.0 }
+
+  "@playwright/test@1.65.1":
+    resolution:
+      {
+        integrity: sha512-y+NCIRm2LvY4slUVWvGh1nujJ8RF/hEisIsq2mtUPgdQC4L701bq5hZGMhrpeXjACvwvO9tj5dJqhvM6TP9lbw==,
+      }
+    engines: { node: ">=20" }
+    hasBin: true
 
   "@rolldown/binding-android-arm-eabi@1.2.16":
     resolution:
@@ -3891,6 +3905,22 @@ packages:
       }
     engines: { node: ">=12" }
 
+  playwright-core@1.65.1:
+    resolution:
+      {
+        integrity: sha512-hqPpz7blSMPxWVdoeE1yiBSzXsKiVOd2k+kjCvmUywD2GPO2Dd9HfcWnq9NN0GHbNZDFgZ9JfBFr+X5/BLo0qw==,
+      }
+    engines: { node: ">=20" }
+    hasBin: true
+
+  playwright@1.65.1:
+    resolution:
+      {
+        integrity: sha512-vJ1FuoOrNwOKHUIVEvSt3jT1L+wjjDpwhwIstKtfvTh8XIG4FG4bIFuvNdMxi81LGfAhUgUZleVFaOLY4RIUUw==,
+      }
+    engines: { node: ">=20" }
+    hasBin: true
+
   points-on-curve@0.2.0:
     resolution:
       {
@@ -5765,6 +5795,10 @@ snapshots:
 
   "@pkgr/core@0.3.6": {}
 
+  "@playwright/test@1.65.1":
+    dependencies:
+      playwright: 1.65.1
+
   "@rolldown/binding-android-arm-eabi@1.2.16":
     optional: true
 
@@ -7394,6 +7428,12 @@ snapshots:
   picomatch@2.3.2: {}
 
   picomatch@4.0.7: {}
+
+  playwright-core@1.65.1: {}
+
+  playwright@1.65.1:
+    dependencies:
+      playwright-core: 1.65.1
 
   points-on-curve@0.2.0: {}
 

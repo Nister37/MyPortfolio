@@ -1,4 +1,4 @@
-import { fetchFromStrapi } from "./strapi";
+import { fetchFromStrapi, resolveExternalUrl } from "./strapi";
 import { fallbackProjects } from "../../data/fallback-projects";
 import { strapiBlocksToHtml } from "./strapi-blocks-to-html";
 
@@ -80,8 +80,8 @@ export async function getProjects(): Promise<Project[]> {
       architecture: strapiBlocksToHtml(item.architecture),
       hardestProblem: strapiBlocksToHtml(item.hardestProblem),
       lessonsLearned: strapiBlocksToHtml(item.lessonsLearned),
-      githubUrl: item.githubUrl,
-      liveUrl: item.liveUrl,
+      githubUrl: resolveExternalUrl(item.githubUrl),
+      liveUrl: resolveExternalUrl(item.liveUrl),
       coverImageUrl: item.coverImageUrl,
       featured: item.featured,
       order: item.order,

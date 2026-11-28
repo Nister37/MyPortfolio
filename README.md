@@ -206,6 +206,18 @@ bun run build
 bun run preview
 ```
 The build **always succeeds** even when Strapi is unreachable — fallback content is substituted and the build continues.
+
+## Frontend regression tests
+
+Run these commands from `frontend/`.
+
+```bash
+bun run playwright install chromium
+bun run test:e2e
+```
+
+Playwright builds the static site against a local Strapi fixture API and tests the production preview at `http://127.0.0.1:4173`. The suite covers bilingual card navigation, analytics failures, CMS rendering, keyboard focus, and stationary-pointer cursor behavior.
+
 ---
 ## Deployment
 ### Frontend to GitHub Pages

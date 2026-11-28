@@ -1,5 +1,5 @@
 ---
-import DOMPurify from "isomorphic-dompurify";
+import { sanitizeRichText } from "../../lib/cms/sanitize-rich-text";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import Section from "../layout/Section.astro";
 import IconHeading from "../ui/IconHeading.astro";
@@ -27,11 +27,11 @@ const proseSections = [
   { heading: copy.hardestProblem, content: project.hardestProblem },
   { heading: copy.lessonsLearned, content: project.lessonsLearned },
 ]
-  .filter((section) => section.content)
   .map((section) => ({
     ...section,
-    content: DOMPurify.sanitize(section.content as string),
-  }));
+    content: sanitizeRichText(section.content),
+  }))
+  .filter((section) => section.content);
 ---
 
 <BaseLayout
@@ -118,8 +118,8 @@ const proseSections = [
               class="btn btn-outline"
               target="_blank"
               rel="noopener noreferrer"
-              data-umami-event="github-click"
-              data-umami-event-project={project.slug}
+              data-analytics-event="github-click"
+              data-analytics-project={project.slug}
             >
               {copy.viewOnGitHub}
             </a>
@@ -132,8 +132,8 @@ const proseSections = [
               class="btn btn-primary"
               target="_blank"
               rel="noopener noreferrer"
-              data-umami-event="project-live-demo"
-              data-umami-event-project={project.slug}
+              data-analytics-event="project-live-demo"
+              data-analytics-project={project.slug}
             >
               {copy.liveDemo}
             </a>

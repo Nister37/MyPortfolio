@@ -1,206 +1,232 @@
 <script lang="ts">
-  import { onMount, onDestroy } from "svelte";
-
-  /**
-   * Smoothed-triangle custom cursor.
-   * Tip anchor is at (0,0) of the SVG and matches transform-origin so hover
-   * scaling expands away from the tip and never shifts it sideways.
-   */
+  import { onMount } from "svelte";
 
   let cursor: HTMLDivElement;
-  let rafId = 0;
-  let hoverSyncRaf = 0;
-  let cleanup: (() => void) | undefined;
-
-  let targetX = 0;
-  let targetY = 0;
-  let x = 0;
-  let y = 0;
-  let hasPointer = false;
-  let isEmbedHovered = false;
 
   const INTERACTIVE =
-    "a, button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .timeline-card, .certificate-card, .certificate-preview button, .certificate-preview a";
+    "a[href], button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .timeline-card, .certificate-card";
   const NATIVE_CURSOR =
     "select, option, iframe, embed, .certificate-preview__frame, .certificate-preview__viewport";
+  const POINTER_KEY = "portfolio-pointer";
 
-  // Lower factor = smoother trailing motion. Sub-stepping keeps it framerate-
-  // independent enough on 60Hz and 120Hz displays without feeling laggy.
-  const SMOOTHING = 0.18;
-
-  function syncHoverState() {
-    hoverSyncRaf = 0;
-    if (!cursor) return;
-    if (!hasPointer || isEmbedHovered) {
-      cursor.classList.remove("hover");
-      if (isEmbedHovered) cursor.classList.add("native");
-      return;
-    }
-
-    const elementAtPointer = document.elementFromPoint(
-      targetX,
-      targetY,
-    ) as HTMLElement | null;
-    const usesNativeCursor = Boolean(elementAtPointer?.closest(NATIVE_CURSOR));
-    cursor.classList.toggle("native", usesNativeCursor);
-    cursor.classList.toggle(
-      "hover",
-      !usesNativeCursor && Boolean(elementAtPointer?.closest(INTERACTIVE)),
-    );
-  }
-
-  function queueHoverSync() {
-    if (hoverSyncRaf) return;
-    hoverSyncRaf = requestAnimationFrame(syncHoverState);
-  }
-
-  function tick() {
-    const dx = targetX - x;
-    const dy = targetY - y;
-    // Snap when within sub-pixel distance to avoid endless tiny easing churn.
-    if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
-      x = targetX;
-      y = targetY;
-    } else {
-      x += dx * SMOOTHING;
-      y += dy * SMOOTHING;
-    }
-    if (cursor) cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-    rafId = requestAnimationFrame(tick);
-  }
+  type Point = { x: number; y: number };
 
   onMount(() => {
-    const isTouchOnly =
-      window.matchMedia("(pointer: coarse)").matches &&
-      !window.matchMedia("(pointer: fine)").matches;
-    if (isTouchOnly) {
-      if (typeof window !== "undefined") {
-        window.__portfolioCursorReady = true;
-        window.dispatchEvent(new CustomEvent("portfolio-cursor-ready"));
-      }
-      return;
-    }
+    const mouse = matchMedia(
+      "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)",
+    );
+    const root = document.documentElement;
+    const listeners = new AbortController();
+    const { signal } = listeners;
+    let point: Point | undefined;
+    let x = 0;
+    let y = 0;
+    let motionFrame = 0;
+    let hoverFrame = 0;
+    let restoreFrame = 0;
 
-    let firstMove = true;
-
-    const isEmbedElement = (target: EventTarget | null): boolean => {
-      if (!(target instanceof Element)) return false;
-      return Boolean(
-        target.closest(
-          "iframe, embed, .certificate-preview__frame, .certificate-preview__viewport",
-        ),
+    function syncHover() {
+      hoverFrame = 0;
+      const hit =
+        point &&
+        mouse.matches &&
+        document.visibilityState === "visible" &&
+        document.hasFocus()
+          ? document.elementFromPoint(point.x, point.y)
+          : null;
+      const native = Boolean(hit?.closest(NATIVE_CURSOR));
+      const active = Boolean(hit) && !native;
+      root.classList.toggle("has-custom-cursor", active);
+      cursor.classList.toggle("active", active);
+      cursor.classList.toggle(
+        "hover",
+        active && Boolean(hit?.closest(INTERACTIVE)),
       );
-    };
-
-    const hideCursor = () => {
-      isEmbedHovered = true;
-      cursor?.classList.add("native");
-    };
-
-    const showCursor = () => {
-      isEmbedHovered = false;
-      cursor?.classList.remove("native");
-      if (hasPointer && cursor) {
-        cursor.style.opacity = "1";
-      }
-      queueHoverSync();
-    };
-
-    const onMove = (e: PointerEvent) => {
-      hasPointer = true;
-      targetX = e.clientX;
-      targetY = e.clientY;
-      if (firstMove) {
-        x = targetX;
-        y = targetY;
-        firstMove = false;
-        if (cursor) {
-          cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
-        }
-        document.documentElement.classList.add("has-custom-cursor");
-      }
-
-      if (isEmbedElement(e.target)) {
-        hideCursor();
-      } else if (isEmbedHovered) {
-        showCursor();
-      } else {
-        cursor.style.opacity = "1";
-      }
-      queueHoverSync();
-    };
-
-    const onPointerOver = (e: PointerEvent) => {
-      if (isEmbedElement(e.target)) {
-        hideCursor();
-      }
-    };
-
-    const onPointerOut = (e: PointerEvent) => {
-      if (
-        isEmbedHovered &&
-        e.relatedTarget instanceof Element &&
-        !isEmbedElement(e.relatedTarget)
-      ) {
-        showCursor();
-      }
-    };
-
-    const onViewportShift = () => {
-      cursor.classList.remove("hover");
-      queueHoverSync();
-    };
-    const onDown = () => cursor.classList.add("press");
-    const onUp = () => cursor.classList.remove("press");
-    const onLeave = () => {
-      hasPointer = false;
-      cursor.style.opacity = "0";
-      cursor.classList.remove("hover", "press", "native");
-    };
-    const onEnter = () => {
-      if (hasPointer && !isEmbedHovered) cursor.style.opacity = "1";
-      queueHoverSync();
-    };
-
-    window.addEventListener("pointermove", onMove, { passive: true });
-    window.addEventListener("pointerover", onPointerOver, { passive: true });
-    window.addEventListener("pointerout", onPointerOut, { passive: true });
-    window.addEventListener("portfolio-hide-cursor", hideCursor);
-    window.addEventListener("portfolio-show-cursor", showCursor);
-    window.addEventListener("scroll", onViewportShift, { passive: true });
-    window.addEventListener("resize", onViewportShift);
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointerup", onUp);
-    document.addEventListener("mouseleave", onLeave);
-    document.addEventListener("mouseenter", onEnter);
-
-    rafId = requestAnimationFrame(tick);
-
-    if (typeof window !== "undefined") {
-      window.__portfolioCursorReady = true;
-      window.dispatchEvent(new CustomEvent("portfolio-cursor-ready"));
     }
 
-    cleanup = () => {
-      document.documentElement.classList.remove("has-custom-cursor");
-      window.removeEventListener("pointermove", onMove);
-      window.removeEventListener("pointerover", onPointerOver);
-      window.removeEventListener("pointerout", onPointerOut);
-      window.removeEventListener("portfolio-hide-cursor", hideCursor);
-      window.removeEventListener("portfolio-show-cursor", showCursor);
-      window.removeEventListener("scroll", onViewportShift);
-      window.removeEventListener("resize", onViewportShift);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
-      document.removeEventListener("mouseleave", onLeave);
-      document.removeEventListener("mouseenter", onEnter);
-    };
-  });
+    function queueHover() {
+      if (point && !hoverFrame) hoverFrame = requestAnimationFrame(syncHover);
+    }
 
-  onDestroy(() => {
-    if (rafId) cancelAnimationFrame(rafId);
-    if (hoverSyncRaf) cancelAnimationFrame(hoverSyncRaf);
-    cleanup?.();
+    function renderPosition() {
+      cursor.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+    }
+
+    function animatePosition() {
+      motionFrame = 0;
+      if (!point) return;
+      const dx = point.x - x;
+      const dy = point.y - y;
+      if (Math.abs(dx) < 0.05 && Math.abs(dy) < 0.05) {
+        ({ x, y } = point);
+      } else {
+        x += dx * 0.18;
+        y += dy * 0.18;
+        motionFrame = requestAnimationFrame(animatePosition);
+      }
+      renderPosition();
+    }
+
+    function setPoint(next: Point) {
+      if (!point) {
+        ({ x, y } = next);
+        renderPosition();
+      } else if (!motionFrame && (next.x !== x || next.y !== y)) {
+        motionFrame = requestAnimationFrame(animatePosition);
+      }
+      point = next;
+      queueHover();
+    }
+
+    function clearPoint() {
+      point = undefined;
+      cancelAnimationFrame(motionFrame);
+      cancelAnimationFrame(hoverFrame);
+      cancelAnimationFrame(restoreFrame);
+      motionFrame = 0;
+      restoreFrame = 0;
+      cursor.classList.remove("press");
+      syncHover();
+    }
+
+    function onPointer(event: PointerEvent) {
+      if (mouse.matches && event.pointerType === "mouse") {
+        setPoint({ x: event.clientX, y: event.clientY });
+      }
+    }
+
+    // Astro's static pages use native document navigation. Pass only the
+    // current viewport position to the next document in the same tab.
+    function onPageHide() {
+      try {
+        if (point && mouse.matches)
+          sessionStorage.setItem(POINTER_KEY, JSON.stringify(point));
+        else sessionStorage.removeItem(POINTER_KEY);
+      } catch {
+        // Storage may be unavailable in private or restricted contexts.
+      }
+      clearPoint();
+    }
+
+    function restorePoint() {
+      try {
+        const saved = sessionStorage.getItem(POINTER_KEY);
+        sessionStorage.removeItem(POINTER_KEY);
+        if (!saved || !mouse.matches || point) return;
+
+        const previous: Partial<Point> | null = JSON.parse(saved);
+        if (
+          typeof previous?.x === "number" &&
+          previous.x >= 0 &&
+          previous.x < innerWidth &&
+          typeof previous.y === "number" &&
+          previous.y >= 0 &&
+          previous.y < innerHeight
+        ) {
+          setPoint({ x: previous.x, y: previous.y });
+        }
+      } catch {
+        // Fall back to the system cursor until a pointer position is known.
+      }
+    }
+
+    const navigation = performance.getEntriesByType("navigation")[0] as
+      PerformanceNavigationTiming | undefined;
+    const observer = new MutationObserver(queueHover);
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["disabled", "hidden", "href", "open", "role"],
+    });
+
+    if (
+      document.referrer.startsWith(location.origin + "/") ||
+      navigation?.type === "back_forward" ||
+      navigation?.type === "reload"
+    ) {
+      restorePoint();
+    }
+
+    window.addEventListener(
+      "pageshow",
+      (event) => {
+        if (event.persisted) {
+          // A restored page can receive pageshow before the outgoing page's pagehide.
+          restoreFrame = requestAnimationFrame(() => {
+            restoreFrame = 0;
+            restorePoint();
+          });
+        }
+        queueHover();
+      },
+      { signal },
+    );
+    window.addEventListener("pagehide", onPageHide, { signal });
+    window.addEventListener("pointermove", onPointer, {
+      signal,
+      passive: true,
+    });
+    window.addEventListener("pointerover", onPointer, {
+      signal,
+      passive: true,
+    });
+    window.addEventListener("pointerout", queueHover, {
+      signal,
+      passive: true,
+    });
+    root.addEventListener(
+      "pointerleave",
+      (event) => {
+        if (event.pointerType === "mouse") clearPoint();
+      },
+      { signal },
+    );
+    window.addEventListener(
+      "pointerdown",
+      (event) => {
+        if (event.pointerType !== "mouse") clearPoint();
+        else if (mouse.matches) {
+          onPointer(event);
+          cursor.classList.add("press");
+        }
+      },
+      { signal },
+    );
+
+    const release = () => cursor.classList.remove("press");
+    window.addEventListener("pointerup", release, { signal });
+    window.addEventListener("pointercancel", release, { signal });
+    window.addEventListener(
+      "blur",
+      () => {
+        release();
+        queueHover();
+      },
+      { signal },
+    );
+    window.addEventListener("focus", queueHover, { signal });
+    window.addEventListener("resize", queueHover, { signal });
+    window.addEventListener("scroll", queueHover, {
+      signal,
+      capture: true,
+      passive: true,
+    });
+    document.addEventListener("visibilitychange", queueHover, { signal });
+    document.addEventListener("load", queueHover, { signal, capture: true });
+    document.addEventListener("transitionend", queueHover, { signal });
+    window.addEventListener("portfolio-hide-cursor", queueHover, { signal });
+    window.addEventListener("portfolio-show-cursor", queueHover, { signal });
+    mouse.addEventListener("change", clearPoint, { signal });
+
+    window.__portfolioCursorReady = true;
+    window.dispatchEvent(new CustomEvent("portfolio-cursor-ready"));
+
+    return () => {
+      listeners.abort();
+      observer.disconnect();
+      clearPoint();
+    };
   });
 </script>
 
@@ -269,7 +295,7 @@
     stroke: var(--color-base-100, #fff);
   }
 
-  .cursor:global(.native) {
-    opacity: 0 !important;
+  .cursor:global(.active) {
+    opacity: 1;
   }
 </style>
