@@ -13,6 +13,7 @@
   let containerEl: HTMLElement;
   let contentEl: HTMLElement;
   let isOverflowing = false;
+  let reducedMotion = false;
 
   function checkOverflow() {
     if (containerEl && contentEl) {
@@ -21,14 +22,23 @@
   }
 
   onMount(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => (reducedMotion = motion.matches);
+    updateMotion();
+    motion.addEventListener("change", updateMotion);
+
     checkOverflow();
     const ro = new ResizeObserver(checkOverflow);
     if (containerEl) ro.observe(containerEl);
-    return () => ro.disconnect();
+    return () => {
+      motion.removeEventListener("change", updateMotion);
+      ro.disconnect();
+    };
   });
 
   $: caseStudyLabel = lang === "pl" ? "Studium przypadku" : "Case study";
   $: liveDemoLabel = lang === "pl" ? "Wersja live" : "Live demo";
+  $: technologiesLabel = lang === "pl" ? "Technologie" : "Technologies";
   $: status = getProjectStatus(project);
   $: statusLabel = {
     en: {
@@ -81,14 +91,15 @@
     <div
       class="tech-marquee-wrapper mt-5"
       bind:this={containerEl}
-      aria-label="Technologies"
+      aria-label={technologiesLabel}
       role="region"
+      tabindex={isOverflowing && reducedMotion ? 0 : undefined}
     >
       <div class="tech-marquee-track" class:is-sliding={isOverflowing}>
         <ul
           class="tech-marquee-list"
           bind:this={contentEl}
-          aria-label="Technologies"
+          aria-label={technologiesLabel}
         >
           {#each project.stack as item (item)}
             <li class="badge badge-outline badge-sm shrink-0 whitespace-nowrap">
@@ -96,7 +107,7 @@
             </li>
           {/each}
         </ul>
-        {#if isOverflowing}
+        {#if isOverflowing && !reducedMotion}
           <ul class="tech-marquee-list" aria-hidden="true">
             {#each project.stack as item (`dup-${item}`)}
               <li

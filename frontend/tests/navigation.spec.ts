@@ -286,3 +286,24 @@ test("CV dialog contains keyboard focus and returns it to the trigger", async ({
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();
 });
+
+test("reduced-motion technology badges scroll by keyboard without duplicating the list", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openPage(page, "/projects/");
+  const card = cardOn(page);
+  const technologies = card.getByRole("region", { name: "Technologies" });
+  await expect(technologies).toHaveAttribute("tabindex", "0");
+  await expect(technologies.locator("ul")).toHaveCount(1);
+
+  await page.locator(".project-strip__track").focus();
+  await page.keyboard.press("Tab");
+  await expect(technologies).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect
+    .poll(() => technologies.evaluate((node) => node.scrollLeft))
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Tab");
+  await expect(card.getByRole("link", { name: "Case study" })).toBeFocused();
+});
