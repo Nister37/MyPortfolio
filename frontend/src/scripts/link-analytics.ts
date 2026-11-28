@@ -9,15 +9,21 @@ document.addEventListener("click", (event) => {
   const name = link?.dataset.analyticsEvent;
   if (!link || !name) return;
 
-  const { analyticsProject, analyticsLanguage } = link.dataset;
-  const data = {
+  const { analyticsProject, analyticsLanguage, analyticsRepository } =
+    link.dataset;
+  trackAnalyticsEvent(name, {
     ...(analyticsProject && { project: analyticsProject }),
     ...(analyticsLanguage && { language: analyticsLanguage }),
-  };
-
+    ...(analyticsRepository && { repository: analyticsRepository }),
+  });
+});
+export function trackAnalyticsEvent(
+  name: string,
+  data: Record<string, string>,
+) {
   try {
     void Promise.resolve(window.umami?.track(name, data)).catch(() => {});
   } catch {
     // A tracker error must leave the browser's default action intact.
   }
-});
+}

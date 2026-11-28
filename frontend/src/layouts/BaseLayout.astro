@@ -3,6 +3,8 @@ import "../styles/global.css";
 import "../styles/custom.scss";
 import Header from "../components/layout/Header.astro";
 import Footer from "../components/layout/Footer.astro";
+import CvDialog from "../components/ui/CvDialog.astro";
+import RepositoryDialog from "../components/projects/RepositoryDialog.astro";
 import CustomCursor from "../components/ui/CustomCursor.svelte";
 import ScrollProgress from "../components/ui/ScrollProgress.astro";
 import SitePreloader from "../components/ui/SitePreloader.astro";
@@ -169,20 +171,21 @@ const websiteSchema = {
   >
     {showPreloader && <SitePreloader lang={lang} />}
     <ScrollProgress lang={lang} />
-    <!-- Skip nav for keyboard users -->
-    <a
-      href="#main-content"
-      class="focus:bg-primary focus:text-primary-content sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:px-4 focus:py-2"
-    >
-      {copy.skipToContent}
-    </a>
     <div class="site-frame flex min-h-dvh flex-1 flex-col">
+      <a
+        href="#main-content"
+        class="focus:bg-primary focus:text-primary-content sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[100] focus:rounded-md focus:px-4 focus:py-2"
+      >
+        {copy.skipToContent}
+      </a>
       <Header lang={lang} path={path} localePaths={localePaths} />
       <div class="flex flex-1 flex-col">
         <slot />
       </div>
       <Footer lang={lang} />
     </div>
+    <CvDialog {lang} />
+    <RepositoryDialog {lang} />
     <CustomCursor client:load />
     <script>
       import "../scripts/link-analytics";

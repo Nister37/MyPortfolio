@@ -3,7 +3,6 @@ import ThemeToggle from "../ui/ThemeToggle.astro";
 import LanguageSwitcher from "../ui/LanguageSwitcher.astro";
 import { headerCopy } from "../../data/site-copy";
 import { base } from "../../lib/url";
-import "../../styles/components/cv-dialog.css";
 
 interface Props {
   lang?: "en" | "pl";
@@ -73,6 +72,8 @@ function isActive(href: string) {
           type="button"
           class="island-cv-btn btn btn-primary btn-xs gap-1.5 rounded-full px-3 text-xs font-semibold shadow-sm transition-all duration-200 active:scale-[0.97]"
           data-cv-trigger
+          aria-haspopup="dialog"
+          aria-controls="cv-dialog"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -215,6 +216,8 @@ function isActive(href: string) {
           type="button"
           class="island-cv-btn btn btn-primary btn-xs sm:btn-sm hidden gap-1.5 rounded-full px-3 text-xs font-semibold shadow-sm transition-all duration-200 hover:scale-[1.03] active:scale-[0.97] md:inline-flex"
           data-cv-trigger
+          aria-haspopup="dialog"
+          aria-controls="cv-dialog"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -585,75 +588,7 @@ function isActive(href: string) {
   }
 </style>
 
-<!-- CV language picker: custom overlay (NOT native <dialog>) because <dialog>
-     uses the browser top layer which always renders above the custom cursor
-     regardless of z-index. Plain fixed overlay below the cursor's z-index. -->
-<div
-  id="cv-dialog"
-  class="cv-dialog"
-  role="dialog"
-  aria-modal="true"
-  aria-labelledby="cv-dialog-title"
-  aria-hidden="true"
-  hidden
->
-  <div class="cv-dialog__backdrop" data-cv-close aria-hidden="true"></div>
-  <div class="cv-dialog__panel" role="document">
-    <button
-      type="button"
-      class="cv-dialog__close mobile-touch-target"
-      data-cv-close
-      aria-label={copy.close}
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <line x1="18" y1="6" x2="6" y2="18"></line>
-        <line x1="6" y1="6" x2="18" y2="18"></line>
-      </svg>
-    </button>
-
-    <h2 id="cv-dialog-title" class="cv-dialog__title">{copy.cvDialogTitle}</h2>
-
-    <div class="cv-dialog__actions">
-      <a
-        href={`${base}cv-en.pdf`}
-        class="btn btn-primary"
-        target="_blank"
-        rel="noopener noreferrer"
-        download
-        data-analytics-event="cv-download"
-        data-analytics-language="en"
-      >
-        🇬🇧 {copy.cvEnglish}
-      </a>
-      <a
-        href={`${base}cv-pl.pdf`}
-        class="btn btn-outline"
-        target="_blank"
-        rel="noopener noreferrer"
-        download
-        data-analytics-event="cv-download"
-        data-analytics-language="pl"
-      >
-        🇵🇱 {copy.cvPolish}
-      </a>
-    </div>
-  </div>
-</div>
-
 <script>
-  import "../../scripts/cv-dialog";
-
   const toggle = document.getElementById("island-mobile-toggle");
   const menu = document.getElementById("island-mobile-menu");
   const openIcon = document.getElementById("island-toggle-open-icon");

@@ -153,9 +153,9 @@ test("carousel drag scrolls and the next link activation works", async ({
 
   const box = (await track.boundingBox())!;
   const y = box.y + 70;
-  await page.mouse.move(box.x + 230, y);
+  await page.mouse.move(box.x + 340, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + 100, y, { steps: 10 });
+  await page.mouse.move(box.x + 70, y, { steps: 10 });
   await page.mouse.up();
   await expect
     .poll(() => track.evaluate((el) => el.scrollLeft))
@@ -222,7 +222,7 @@ for (const failure of ["blocked request", "throw", "pending"]) {
       JSON.parse(sessionStorage.getItem("events") ?? "[]"),
     );
     expect(calls).toEqual([
-      ["github-click", { project: "servicepulse" }],
+      ["github-click", { project: "servicepulse", repository: "ServicePulse" }],
       ["project-case-study", { project: "servicepulse" }],
     ]);
     if (failure === "blocked request") expect(requests).toHaveLength(2);

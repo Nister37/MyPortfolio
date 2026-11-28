@@ -1,6 +1,8 @@
 import type { Project } from "../lib/cms/projects";
 
-export const fallbackProjects: Project[] = [
+export const fallbackProjects: (Omit<Project, "repositories"> & {
+  githubUrl?: string;
+})[] = [
   {
     title: "PackPlay",
     slug: "packplay",

@@ -94,11 +94,57 @@ const projects = [
     featured: true,
     githubUrl: " ",
     liveUrl: "javascript:window.contentRan=true",
+    repositories: [
+      { name: "Unsafe", url: "javascript:window.contentRan=true" },
+      { name: "Wrong host", url: "https://github.com.example.org/test/repo" },
+    ],
     problem: [{ type: "paragraph", children: [text(" ")] }],
     myRole: null,
     architecture:
       '<p>Legacy <strong>HTML</strong> with <a href="javascript:void(0)">a link</a>.</p><img src="/favicon.svg" onerror="window.contentRan=true"><script>window.contentRan=true</script>',
     lessonsLearned: { type: "unexpected-root" },
+  },
+  {
+    id: 6,
+    documentId: "multiple-repositories-fixture",
+    title: "Repository showcase",
+    slug: "repository-showcase",
+    summary: "A project composed of several services.",
+    categories: ["Platform"],
+    featured: true,
+    githubUrl: "https://github.com/portfolio-fixture/legacy",
+    repositories: [
+      {
+        name: "Backend",
+        url: "https://github.com/portfolio-fixture/backend",
+        description: "Spring Boot · Domain logic",
+      },
+      { name: "Unsafe link", url: "javascript:window.contentRan=true" },
+      {
+        name: "Frontend application with a long repository name",
+        url: "https://github.com/portfolio-fixture/frontend",
+      },
+      {
+        name: "Infrastructure",
+        url: "https://github.com/portfolio-fixture/infrastructure",
+        description: "Docker · Deployment",
+      },
+    ],
+  },
+  {
+    id: 7,
+    documentId: "single-repository-fixture",
+    title: "Single repository project",
+    slug: "single-repository-project",
+    summary: "A project with a single repository component.",
+    categories: ["Platform"],
+    featured: true,
+    repositories: [
+      {
+        name: "Application",
+        url: "https://github.com/portfolio-fixture/application",
+      },
+    ],
   },
 ];
 

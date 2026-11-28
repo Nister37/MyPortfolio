@@ -24,6 +24,17 @@ export const layoutCopy = {
   },
 } as const satisfies Record<Lang, { skipToContent: string }>;
 
+export const repositoryDialogCopy = {
+  en: {
+    title: "GitHub Repositories",
+    description: "Explore the project's source code.",
+  },
+  pl: {
+    title: "Repozytoria GitHub",
+    description: "Zobacz kod źródłowy projektu.",
+  },
+} as const satisfies Record<Lang, { title: string; description: string }>;
+
 export const headerCopy = {
   en: {
     nav: {

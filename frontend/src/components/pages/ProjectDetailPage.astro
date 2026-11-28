@@ -1,6 +1,7 @@
 ---
 import { sanitizeRichText } from "../../lib/cms/sanitize-rich-text";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import ProjectRepositoryAction from "../projects/ProjectRepositoryAction.svelte";
 import Section from "../layout/Section.astro";
 import IconHeading from "../ui/IconHeading.astro";
 import { projectDetailCopy, siteMetadata } from "../../data/site-copy";
@@ -111,20 +112,11 @@ const proseSections = [
       }
 
       <div class="mt-12 flex flex-wrap gap-3">
-        {
-          project.githubUrl && (
-            <a
-              href={project.githubUrl}
-              class="btn btn-outline"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-analytics-event="github-click"
-              data-analytics-project={project.slug}
-            >
-              {copy.viewOnGitHub}
-            </a>
-          )
-        }
+        <ProjectRepositoryAction
+          {project}
+          className="btn btn-outline"
+          label={copy.viewOnGitHub}
+        />
         {
           project.liveUrl && (
             <a

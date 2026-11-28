@@ -6,6 +6,21 @@ type FetchOptions = {
   query?: string;
 };
 
+export class StrapiRequestError extends Error {
+  constructor(
+    response: Response,
+    url: string,
+    readonly details?: { key?: string; param?: string },
+  ) {
+    super(
+      `Strapi request failed: ${response.status} ${response.statusText} — ${url}`,
+    );
+    this.status = response.status;
+  }
+
+  readonly status: number;
+}
+
 export async function fetchFromStrapi<T>({
   path,
   query = "",
@@ -19,9 +34,9 @@ export async function fetchFromStrapi<T>({
   });
 
   if (!response.ok) {
-    throw new Error(
-      `Strapi request failed: ${response.status} ${response.statusText} — ${url}`,
-    );
+    const body =
+      response.status === 400 ? await response.json().catch(() => null) : null;
+    throw new StrapiRequestError(response, url, body?.error?.details);
   }
 
   return response.json() as Promise<T>;

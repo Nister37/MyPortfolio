@@ -1,0 +1,72 @@
+---
+import Modal from "../ui/Modal.astro";
+import {
+  headerCopy,
+  repositoryDialogCopy,
+  type Lang,
+} from "../../data/site-copy";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const { title, description } = repositoryDialogCopy[lang];
+---
+
+<Modal
+  id="project-repositories-dialog"
+  {title}
+  {description}
+  closeLabel={headerCopy[lang].close}
+>
+  <div class="repository-list" data-repository-list></div>
+  <template>
+    <a
+      class="btn btn-outline h-auto min-h-12 w-full justify-between gap-3 px-4 py-3 text-start whitespace-normal"
+      target="_blank"
+      rel="noopener noreferrer"
+      data-analytics-event="github-click"
+    >
+      <span class="min-w-0 grow wrap-anywhere">
+        <span class="block font-semibold" data-repository-name></span>
+        <span
+          class="text-base-content/70 mt-1 block text-xs font-normal"
+          data-repository-description
+          hidden></span>
+      </span>
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        class="shrink-0"
+        aria-hidden="true"
+      >
+        <path d="M15 3h6v6M21 3l-9 9"></path>
+        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+        ></path>
+      </svg>
+    </a>
+  </template>
+</Modal>
+
+<style>
+  .repository-list {
+    display: grid;
+    gap: 0.6rem;
+    max-height: min(24rem, calc(100dvh - 10rem));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.125rem;
+  }
+</style>
+
+<script>
+  import "../../scripts/repository-dialog";
+</script>

@@ -1,0 +1,42 @@
+---
+import Modal from "./Modal.astro";
+import { headerCopy, type Lang } from "../../data/site-copy";
+import { base } from "../../lib/url";
+
+interface Props {
+  lang: Lang;
+}
+
+const copy = headerCopy[Astro.props.lang];
+---
+
+<Modal id="cv-dialog" title={copy.cvDialogTitle} closeLabel={copy.close}>
+  <div class="site-dialog__actions">
+    <a
+      href={`${base}cv-en.pdf`}
+      class="btn btn-primary"
+      target="_blank"
+      rel="noopener noreferrer"
+      download
+      data-analytics-event="cv-download"
+      data-analytics-language="en"
+    >
+      🇬🇧 {copy.cvEnglish}
+    </a>
+    <a
+      href={`${base}cv-pl.pdf`}
+      class="btn btn-outline"
+      target="_blank"
+      rel="noopener noreferrer"
+      download
+      data-analytics-event="cv-download"
+      data-analytics-language="pl"
+    >
+      🇵🇱 {copy.cvPolish}
+    </a>
+  </div>
+</Modal>
+
+<script>
+  import "../../scripts/cv-dialog";
+</script>

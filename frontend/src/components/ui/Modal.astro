@@ -1,0 +1,57 @@
+---
+import "../../styles/components/dialog.css";
+
+interface Props {
+  id: string;
+  title: string;
+  closeLabel: string;
+  description?: string;
+}
+
+const { id, title, closeLabel, description } = Astro.props;
+---
+
+<!-- Keep the dialog below the custom cursor's stacking layer. -->
+<div
+  {id}
+  class="site-dialog"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby={`${id}-title`}
+  aria-describedby={description ? `${id}-description` : undefined}
+  hidden
+>
+  <div class="site-dialog__backdrop" data-dialog-close aria-hidden="true"></div>
+  <div class="site-dialog__panel" role="document">
+    <button
+      type="button"
+      class="site-dialog__close mobile-touch-target"
+      data-dialog-close
+      aria-label={closeLabel}
+    >
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="m18 6-12 12M6 6l12 12"></path>
+      </svg>
+    </button>
+
+    <h2 id={`${id}-title`} class="site-dialog__title">{title}</h2>
+    {
+      description && (
+        <p id={`${id}-description`} class="site-dialog__description">
+          {description}
+        </p>
+      )
+    }
+    <slot />
+  </div>
+</div>
