@@ -3,10 +3,15 @@ import { spawn, serve } from "bun";
 const text = (text, marks = {}) => ({ type: "text", text, ...marks });
 const paragraph = (...children) => ({ type: "paragraph", children });
 const listItem = (...children) => ({ type: "list-item", children });
+const PUBLISHED_AT = "2026-05-29T23:22:20.149Z";
+
 const projects = [
   {
     id: 1,
     documentId: "servicepulse-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    order: 1,
     title: "ServicePulse",
     slug: "servicepulse",
     summary: "A Spring Boot service monitor.",
@@ -86,6 +91,9 @@ const projects = [
   {
     id: 2,
     documentId: "second-project-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    order: 2,
     title: "Example project",
     slug: "example-project",
     summary: "A project without repository and demo links.",
@@ -107,6 +115,9 @@ const projects = [
   {
     id: 6,
     documentId: "multiple-repositories-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    order: 3,
     title: "Repository showcase",
     slug: "repository-showcase",
     summary: "A project composed of several services.",
@@ -134,6 +145,9 @@ const projects = [
   {
     id: 7,
     documentId: "single-repository-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    order: 4,
     title: "Single repository project",
     slug: "single-repository-project",
     summary: "A project with a single repository component.",
@@ -146,12 +160,116 @@ const projects = [
       },
     ],
   },
+  {
+    id: 8,
+    documentId: "bilingual-project-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    order: 5,
+    title: "Localized Case Study",
+    slug: "localized-case-study",
+    summary: "English summary of a bilingual multi-repository case study.",
+    categories: ["Backend", "Distributed Systems"],
+    stack: ["Java 25", "Spring Boot", "React 19"],
+    highlights: ["English highlight item"],
+    featured: false,
+    problem: [paragraph(text("English problem statement."))],
+    myRole: [paragraph(text("English role overview."))],
+    architecture: [
+      paragraph(text("English architecture description.")),
+      {
+        type: "code",
+        language: "mermaid",
+        children: [text('flowchart LR\n    UI["Web UI"] --> API["Core API"]')],
+      },
+    ],
+    hardestProblem: [paragraph(text("English hardest technical problem."))],
+    lessonsLearned: [paragraph(text("English lessons learned."))],
+    repositories: [
+      {
+        name: "Backend",
+        url: "https://github.com/portfolio-fixture/localized-backend",
+        description: "Spring Boot · Core API",
+      },
+      {
+        name: "Frontend",
+        url: "https://github.com/portfolio-fixture/localized-frontend",
+        description: "React 19 · Web client",
+      },
+    ],
+  },
+  {
+    id: 9,
+    documentId: "bilingual-project-fixture",
+    locale: "pl",
+    publishedAt: PUBLISHED_AT,
+    order: 5,
+    title: "Zlokalizowane Studium Przypadku",
+    slug: "zlokalizowane-studium",
+    summary: "Polskie podsumowanie dwujęzycznego studium przypadku.",
+    categories: ["Backend", "Systemy rozproszone"],
+    stack: ["Java 25", "Spring Boot", "React 19"],
+    highlights: ["Polski kluczowy punkt techniczny"],
+    featured: false,
+    problem: [paragraph(text("Polski opis problemu."))],
+    myRole: [paragraph(text("Polski opis mojej roli."))],
+    architecture: [
+      paragraph(text("Polski opis architektury systemu.")),
+      {
+        type: "code",
+        language: "mermaid",
+        children: [text('flowchart LR\n    UI["Web UI"] --> API["Core API"]')],
+      },
+    ],
+    hardestProblem: [paragraph(text("Polski opis najtrudniejszego problemu."))],
+    lessonsLearned: [paragraph(text("Polskie wnioski inżynierskie."))],
+    repositories: [
+      {
+        name: "Backend",
+        url: "https://github.com/portfolio-fixture/localized-backend",
+        description: "Spring Boot · Rdzeń API",
+      },
+      {
+        name: "Frontend",
+        url: "https://github.com/portfolio-fixture/localized-frontend",
+        description: "React 19 · Klient webowy",
+      },
+    ],
+  },
+  {
+    id: 10,
+    documentId: "draft-project-fixture",
+    locale: "en",
+    publishedAt: null,
+    order: 6,
+    title: "Unpublished Draft Project",
+    slug: "unpublished-draft-project",
+    summary: "This unpublished draft must never appear in static builds.",
+    categories: ["Internal"],
+    stack: ["Secret"],
+    featured: true,
+  },
+  {
+    id: 11,
+    documentId: "draft-project-fixture",
+    locale: "pl",
+    publishedAt: null,
+    order: 6,
+    title: "Nieopublikowany Szkic Projektu",
+    slug: "unpublished-draft-project",
+    summary: "Ten szkic nie może pojawić się na stronie.",
+    categories: ["Internal"],
+    stack: ["Secret"],
+    featured: true,
+  },
 ];
 
 const posts = [
   {
     id: 3,
-    documentId: "english-post-fixture",
+    documentId: "deployment-post-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
     translationKey: "deployment",
     title: "Deployment notes",
     slug: "deployment-notes",
@@ -169,7 +287,9 @@ const posts = [
   },
   {
     id: 4,
-    documentId: "polish-post-fixture",
+    documentId: "deployment-post-fixture",
+    locale: "pl",
+    publishedAt: PUBLISHED_AT,
     translationKey: "deployment",
     title: "Notatki wdrożeniowe",
     slug: "notatki-wdrozeniowe",
@@ -181,23 +301,58 @@ const posts = [
   {
     id: 5,
     documentId: "empty-post-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
     title: "Empty post",
     slug: "empty-post",
     description: "A post with an explicitly empty body.",
     language: "en",
+    publishedAtCustom: "2026-04-01",
     content: [],
   },
+  {
+    id: 12,
+    documentId: "draft-post-fixture",
+    locale: "en",
+    publishedAt: null,
+    title: "Unpublished Draft Post",
+    slug: "unpublished-draft-post",
+    description: "Must not leak to English or Polish blog routes.",
+    language: "en",
+    publishedAtCustom: "2026-06-01",
+    content: [paragraph(text("Draft secret body."))],
+  },
+  {
+    id: 13,
+    documentId: "draft-post-fixture",
+    locale: "pl",
+    publishedAt: null,
+    title: "Nieopublikowany Szkic Wpisu",
+    slug: "unpublished-draft-post",
+    description: "Nie może wyciec na polską stronę.",
+    language: "pl",
+    publishedAtCustom: "2026-06-01",
+    content: [paragraph(text("Tajny szkic."))],
+  },
 ];
+
+function filterByLocale(items, url) {
+  const locale = url.searchParams.get("locale") ?? "en";
+  return items.filter(
+    (item) => (item.locale ?? item.language ?? "en") === locale,
+  );
+}
 
 const cms = serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
-    switch (new URL(request.url).pathname) {
+    const url = new URL(request.url);
+    switch (url.pathname) {
       case "/api/projects":
-        return Response.json({ data: projects });
+        return Response.json({ data: filterByLocale(projects, url) });
       case "/api/blog-posts":
-        return Response.json({ data: posts });
+        return Response.json({ data: filterByLocale(posts, url) });
       case "/api/certificates":
         return Response.json({ data: [] });
       case "/uploads/diagram.png":

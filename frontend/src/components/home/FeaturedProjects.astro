@@ -11,7 +11,7 @@ interface Props {
 
 const { lang = "en" } = Astro.props;
 const copy = homeCopy[lang].featuredProjects;
-const recentProjects = (await getFeaturedProjects()).slice(0, 3);
+const recentProjects = (await getFeaturedProjects(lang)).slice(0, 3);
 const projectBase = lang === "pl" ? base + "pl/projects/" : base + "projects/";
 ---
 

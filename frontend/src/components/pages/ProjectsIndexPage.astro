@@ -13,7 +13,7 @@ interface Props {
 }
 
 const { lang = "en" } = Astro.props;
-const projects = await getProjects();
+const projects = await getProjects(lang);
 const copy = pageCopy[lang].projects;
 const projectBase = lang === "pl" ? `${base}pl/projects/` : `${base}projects/`;
 ---

@@ -1,22 +1,30 @@
 ---
 import ProjectDetailPage from "../../../components/pages/ProjectDetailPage.astro";
-import { getProjects } from "../../../lib/cms/projects";
+import { getProjectLocalePaths, getProjects } from "../../../lib/cms/projects";
 import type { Project } from "../../../lib/cms/projects";
+import type { Lang } from "../../../data/site-copy";
 
 export async function getStaticPaths() {
-  const projects = await getProjects();
+  const [enProjects, plProjects] = await Promise.all([
+    getProjects("en"),
+    getProjects("pl"),
+  ]);
 
-  return projects.map((project) => ({
+  return plProjects.map((project) => ({
     params: { slug: project.slug },
-    props: { project },
+    props: {
+      project,
+      localePaths: getProjectLocalePaths(project, enProjects, plProjects),
+    },
   }));
 }
 
 interface Props {
   project: Project;
+  localePaths: Record<Lang, string>;
 }
 
-const { project } = Astro.props as Props;
+const { project, localePaths } = Astro.props as Props;
 ---
 
-<ProjectDetailPage project={project} lang="pl" />
+<ProjectDetailPage project={project} localePaths={localePaths} lang="pl" />

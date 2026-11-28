@@ -4,6 +4,7 @@ import {
   StrapiRequestError,
 } from "./strapi";
 import { fallbackProjects } from "../../data/fallback-projects";
+import type { Lang } from "../../data/site-copy";
 import {
   normalizeRepositoryLinks,
   type RepositoryLink,
@@ -11,6 +12,9 @@ import {
 import { strapiBlocksToHtml } from "./strapi-blocks-to-html";
 
 export type Project = {
+  documentId?: string;
+  locale?: Lang;
+  isFallback?: boolean;
   title: string;
   slug: string;
   summary: string;
@@ -34,6 +38,8 @@ export type Project = {
 type StrapiProjectItem = {
   id: number;
   documentId?: string;
+  locale?: string | null;
+  publishedAt?: string | null;
   title: string;
   slug: string;
   summary: string;
@@ -59,6 +65,11 @@ type StrapiListResponse = {
   data: StrapiProjectItem[];
 };
 
+function normalizeLocale(value: unknown): Lang | undefined {
+  if (value === "en" || value === "pl") return value;
+  return undefined;
+}
+
 function repositoryLinks(
   repositories: unknown,
   legacy: unknown,
@@ -72,18 +83,65 @@ function repositoryLinks(
   return [{ name: parts.at(-1)?.replace(/\.git$/i, "") || "GitHub", url }];
 }
 
-const fallback = fallbackProjects.map(({ githubUrl, ...project }): Project => ({
-  ...project,
-  repositories: repositoryLinks(undefined, githubUrl),
-}));
+function mapProject(item: StrapiProjectItem, locale: Lang): Project {
+  return {
+    documentId: item.documentId,
+    locale,
+    isFallback: false,
+    title: item.title,
+    slug: item.slug,
+    summary: item.summary,
+    categories: item.categories ?? [],
+    stack: item.stack ?? [],
+    highlights: item.highlights ?? [],
+    tags: item.tags,
+    readingTime: item.readingTime,
+    problem: strapiBlocksToHtml(item.problem),
+    myRole: strapiBlocksToHtml(item.myRole),
+    architecture: strapiBlocksToHtml(item.architecture),
+    hardestProblem: strapiBlocksToHtml(item.hardestProblem),
+    lessonsLearned: strapiBlocksToHtml(item.lessonsLearned),
+    repositories: repositoryLinks(item.repositories, item.githubUrl),
+    liveUrl: resolveExternalUrl(item.liveUrl),
+    coverImageUrl: item.coverImageUrl,
+    featured: item.featured,
+    order: item.order,
+  };
+}
 
-async function fetchProjects() {
+function projectKey(project: Pick<Project, "documentId" | "slug">): string {
+  const docId = project.documentId?.trim();
+  return docId ? `doc:${docId}` : `slug:${project.slug}`;
+}
+
+function sortProjects(projects: Project[]): Project[] {
+  return [...projects].sort((a, b) => {
+    const aOrder =
+      typeof a.order === "number" ? a.order : Number.MAX_SAFE_INTEGER;
+    const bOrder =
+      typeof b.order === "number" ? b.order : Number.MAX_SAFE_INTEGER;
+    return aOrder - bOrder;
+  });
+}
+
+function fallbackForLocale(lang: Lang): Project[] {
+  return fallbackProjects.map(({ githubUrl, ...project }): Project => ({
+    ...project,
+    locale: "en",
+    isFallback: lang !== "en",
+    repositories: repositoryLinks(undefined, githubUrl),
+  }));
+}
+
+async function fetchProjectsByLocale(locale: Lang): Promise<Project[]> {
   const path = "projects";
-  const query = "?sort=order:asc&status=published";
+  const baseQuery = `?locale=${locale}&sort=order:asc&status=published`;
+
+  let result: StrapiListResponse;
   try {
-    return await fetchFromStrapi<StrapiListResponse>({
+    result = await fetchFromStrapi<StrapiListResponse>({
       path,
-      query: query + "&populate=repositories",
+      query: baseQuery + "&populate=repositories",
     });
   } catch (error) {
     // The previous Strapi schema rejects unknown populate fields.
@@ -93,52 +151,127 @@ async function fetchProjects() {
       error.details?.key === "repositories" &&
       error.details.param === "populate"
     ) {
-      return fetchFromStrapi<StrapiListResponse>({ path, query });
+      result = await fetchFromStrapi<StrapiListResponse>({
+        path,
+        query: baseQuery,
+      });
+    } else {
+      throw error;
     }
-    throw error;
   }
+
+  const seen = new Set<string>();
+  const projects: Project[] = [];
+
+  for (const item of result.data ?? []) {
+    // Never expose unpublished drafts even if an upstream response includes them.
+    if (item.publishedAt === null) continue;
+
+    // Guard against legacy or mock endpoints that ignore ?locale= filtering.
+    const itemLocale = normalizeLocale(item.locale);
+    if (itemLocale && itemLocale !== locale) continue;
+    // Unlocalized Strapi responses return locale=null; treat them as English only.
+    if (!itemLocale && locale !== "en") continue;
+
+    const mapped = mapProject(item, locale);
+    const key = projectKey(mapped);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    projects.push(mapped);
+  }
+
+  return sortProjects(projects);
 }
 
-export async function getProjects(): Promise<Project[]> {
+export async function getProjects(lang: Lang = "en"): Promise<Project[]> {
   try {
-    const result = await fetchProjects();
-
-    // Use fallback when Strapi returns no projects — avoids showing an empty
-    // page while the CMS is seeded or reset between environments.
-    if (result.data.length === 0) {
-      console.warn(
-        "Strapi returned no projects — using fallback project data.",
-      );
-      return fallback;
+    if (lang === "en") {
+      const enProjects = await fetchProjectsByLocale("en");
+      if (enProjects.length === 0) {
+        console.warn(
+          "Strapi returned no published English projects — using fallback project data.",
+        );
+        return fallbackForLocale("en");
+      }
+      return enProjects;
     }
 
-    return result.data.map((item) => ({
-      title: item.title,
-      slug: item.slug,
-      summary: item.summary,
-      categories: item.categories ?? [],
-      stack: item.stack ?? [],
-      highlights: item.highlights ?? [],
-      tags: item.tags,
-      readingTime: item.readingTime,
-      problem: strapiBlocksToHtml(item.problem),
-      myRole: strapiBlocksToHtml(item.myRole),
-      architecture: strapiBlocksToHtml(item.architecture),
-      hardestProblem: strapiBlocksToHtml(item.hardestProblem),
-      lessonsLearned: strapiBlocksToHtml(item.lessonsLearned),
-      repositories: repositoryLinks(item.repositories, item.githubUrl),
-      liveUrl: resolveExternalUrl(item.liveUrl),
-      coverImageUrl: item.coverImageUrl,
-      featured: item.featured,
-      order: item.order,
-    }));
+    const [enProjects, plProjects] = await Promise.all([
+      fetchProjectsByLocale("en"),
+      fetchProjectsByLocale("pl"),
+    ]);
+
+    if (enProjects.length === 0 && plProjects.length === 0) {
+      console.warn(
+        "Strapi returned no published projects — using fallback project data.",
+      );
+      return fallbackForLocale(lang);
+    }
+
+    const plByDocId = new Map<string, Project>();
+    const plBySlug = new Map<string, Project>();
+    for (const plProject of plProjects) {
+      if (plProject.documentId?.trim()) {
+        plByDocId.set(plProject.documentId.trim(), plProject);
+      }
+      plBySlug.set(plProject.slug, plProject);
+    }
+
+    const merged: Project[] = [];
+    const matchedPlKeys = new Set<string>();
+
+    for (const enProject of enProjects) {
+      const docId = enProject.documentId?.trim();
+      const plMatch =
+        (docId ? plByDocId.get(docId) : undefined) ??
+        plBySlug.get(enProject.slug);
+
+      if (plMatch) {
+        matchedPlKeys.add(projectKey(plMatch));
+        merged.push({ ...plMatch, isFallback: false });
+      } else {
+        merged.push({ ...enProject, isFallback: true });
+      }
+    }
+
+    for (const plProject of plProjects) {
+      if (!matchedPlKeys.has(projectKey(plProject))) {
+        merged.push({ ...plProject, isFallback: false });
+      }
+    }
+
+    return sortProjects(merged);
   } catch (error) {
     console.warn("Strapi unavailable — using fallback project data.", error);
-    return fallback;
+    return fallbackForLocale(lang);
   }
 }
 
-export async function getFeaturedProjects(): Promise<Project[]> {
-  const all = await getProjects();
+export async function getFeaturedProjects(
+  lang: Lang = "en",
+): Promise<Project[]> {
+  const all = await getProjects(lang);
   return all.filter((project) => project.featured);
+}
+
+export function getProjectLocalePaths(
+  project: Project,
+  enProjects: Project[],
+  plProjects: Project[],
+): Record<Lang, string> {
+  const docId = project.documentId?.trim();
+  const findMatch = (list: Project[]) =>
+    list.find(
+      (candidate) =>
+        (docId && candidate.documentId?.trim() === docId) ||
+        candidate.slug === project.slug,
+    );
+
+  const enMatch = findMatch(enProjects);
+  const plMatch = findMatch(plProjects);
+
+  return {
+    en: enMatch ? `/projects/${enMatch.slug}` : "/projects",
+    pl: plMatch ? `/projects/${plMatch.slug}` : "/projects",
+  };
 }

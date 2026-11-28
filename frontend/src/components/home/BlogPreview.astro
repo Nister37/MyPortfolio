@@ -1,5 +1,5 @@
 ---
-import { getPosts } from "../../lib/cms/posts";
+import { getPostsByLanguage } from "../../lib/cms/posts";
 import BlogCard from "../blog/BlogCard.astro";
 import Section from "../layout/Section.astro";
 import { homeCopy } from "../../data/site-copy";
@@ -10,9 +10,7 @@ interface Props {
 const { lang = "en" } = Astro.props;
 const copy = homeCopy[lang].blogPreview;
 
-// Filter by post.language if present; posts without a language flag are treated as English.
-const allPosts = await getPosts();
-const localePosts = allPosts.filter((p) => (p.language ?? "en") === lang);
+const localePosts = await getPostsByLanguage(lang);
 // Render up to three (matches the widest row at `lg`). Cards beyond row
 // capacity at smaller breakpoints are hidden via Tailwind utilities so the
 // section is always exactly one row tall.

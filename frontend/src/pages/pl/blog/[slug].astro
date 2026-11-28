@@ -1,21 +1,30 @@
 ---
 import BlogPostPage from "../../../components/pages/BlogPostPage.astro";
-import { getBlogPostLocalePaths, getPosts } from "../../../lib/cms/posts";
+import {
+  getBlogPostLocalePaths,
+  getPostsByLanguage,
+} from "../../../lib/cms/posts";
 import type { BlogPost } from "../../../lib/cms/posts";
+import type { Lang } from "../../../data/site-copy";
 
 export async function getStaticPaths() {
-  const allPosts = await getPosts();
-  const posts = allPosts.filter((post) => (post.language ?? "en") === "pl");
+  const [enPosts, plPosts] = await Promise.all([
+    getPostsByLanguage("en"),
+    getPostsByLanguage("pl"),
+  ]);
 
-  return posts.map((post) => ({
+  return plPosts.map((post) => ({
     params: { slug: post.slug },
-    props: { post, localePaths: getBlogPostLocalePaths(post, allPosts) },
+    props: {
+      post,
+      localePaths: getBlogPostLocalePaths(post, enPosts, plPosts),
+    },
   }));
 }
 
 interface Props {
   post: BlogPost;
-  localePaths: Record<"en" | "pl", string>;
+  localePaths: Record<Lang, string>;
 }
 
 const { post, localePaths } = Astro.props;

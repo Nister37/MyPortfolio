@@ -1,6 +1,7 @@
 ---
 import { sanitizeRichText } from "../../lib/cms/sanitize-rich-text";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import MermaidDiagrams from "../blog/MermaidDiagrams.astro";
 import ProjectRepositoryAction from "../projects/ProjectRepositoryAction.svelte";
 import Section from "../layout/Section.astro";
 import IconHeading from "../ui/IconHeading.astro";
@@ -12,10 +13,11 @@ import { base } from "../../lib/url";
 
 interface Props {
   project: Project;
+  localePaths?: Partial<Record<Lang, string>>;
   lang?: Lang;
 }
 
-const { project, lang = "en" } = Astro.props;
+const { project, localePaths, lang = "en" } = Astro.props;
 const copy = projectDetailCopy[lang];
 const allProjectsHref =
   lang === "pl" ? `${base}pl/projects` : `${base}projects`;
@@ -33,6 +35,10 @@ const proseSections = [
     content: sanitizeRichText(section.content),
   }))
   .filter((section) => section.content);
+
+const hasMermaidDiagrams = proseSections.some((section) =>
+  section.content.includes('class="mermaid"'),
+);
 ---
 
 <BaseLayout
@@ -40,6 +46,7 @@ const proseSections = [
   description={project.summary}
   lang={lang}
   path={`/projects/${project.slug}`}
+  localePaths={localePaths}
 >
   <main id="main-content">
     <Section>
@@ -134,5 +141,6 @@ const proseSections = [
         <a href={allProjectsHref} class="btn btn-ghost">{copy.allProjects}</a>
       </div>
     </Section>
+    {hasMermaidDiagrams && <MermaidDiagrams />}
   </main>
 </BaseLayout>
