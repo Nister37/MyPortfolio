@@ -17,25 +17,35 @@ test.beforeEach(async ({ page }) => {
 async function inspectCursor(
   page: Page,
   state: "default" | "hover" | "native",
+  tracked = false,
 ) {
   const cursor = page.locator(".cursor");
   await page.waitForFunction(() => window.__portfolioCursorReady);
   await expect(cursor).toHaveCSS("pointer-events", "none");
-  await expect(cursor).toHaveCSS("opacity", state === "native" ? "0" : "1");
+  await expect(cursor).toHaveCSS(
+    "transform",
+    `matrix(1, 0, 0, 1, ${point.x}, ${point.y})`,
+  );
   if (state === "hover") await expect(cursor).toHaveClass(/\bhover\b/);
   else await expect(cursor).not.toHaveClass(/\bhover\b/);
-  expect(
-    await cursor.evaluate((node) => {
-      const transform = new DOMMatrix(getComputedStyle(node).transform);
-      return { x: transform.m41, y: transform.m42 };
-    }),
-  ).toEqual(point);
   expect(
     await page.evaluate(
       ({ x, y }) => document.elementFromPoint(x, y)?.id,
       point,
     ),
   ).toBe("cursor-test-target");
+  const target = page.locator("#cursor-test-target");
+  const custom =
+    state !== "native" &&
+    (tracked ||
+      (await target.evaluate((element) => element.matches(":hover"))));
+  await expect(cursor).toHaveCSS("visibility", custom ? "visible" : "hidden");
+  if (custom) {
+    await expect(cursor).toHaveCSS("opacity", "1");
+    await expect(target).toHaveCSS("cursor", "none");
+  } else {
+    await expect(target).not.toHaveCSS("cursor", "none");
+  }
 }
 
 test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, Back and Forward navigation", async ({
@@ -71,7 +81,7 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
   await expect(page.locator("#site-preloader")).toHaveCount(0);
   await page.waitForFunction(() => window.__portfolioCursorReady);
   await page.mouse.move(point.x, point.y);
-  await inspectCursor(page, "hover");
+  await inspectCursor(page, "hover", true);
   const hoverFill = await page
     .locator(".cursor-path")
     .evaluate((node) => getComputedStyle(node).fill);
@@ -131,6 +141,44 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
   expect(errors).toEqual([]);
 });
 
+test("keeps one visible cursor when navigation restores a point before native hover", async ({
+  page,
+}) => {
+  await page.goto("/projects/");
+  // A fresh document has saved coordinates, with no mouse input at all.
+  await page.addInitScript((savedPoint) => {
+    sessionStorage.setItem("portfolio-pointer", JSON.stringify(savedPoint));
+  }, point);
+  await page.evaluate(() => location.assign("/blog/"));
+  await expect(page).toHaveURL("/blog/");
+  await page.waitForFunction(() => window.__portfolioCursorReady);
+  const cursor = page.locator(".cursor");
+  await expect(cursor).toHaveCSS(
+    "transform",
+    `matrix(1, 0, 0, 1, ${point.x}, ${point.y})`,
+  );
+  expect(
+    await page.evaluate(() => document.querySelector(":hover")),
+  ).toBeNull();
+  await expect(cursor).toHaveCSS("visibility", "hidden");
+  await expect(page.locator("html")).not.toHaveClass(/has-custom-cursor/);
+
+  await page.evaluate(({ x, y }) => {
+    window.dispatchEvent(
+      new PointerEvent("pointermove", {
+        pointerType: "mouse",
+        clientX: x,
+        clientY: y,
+      }),
+    );
+  }, point);
+  await expect(cursor).toHaveCSS("visibility", "hidden");
+
+  await page.mouse.move(point.x + 1, point.y);
+  await expect(cursor).toHaveCSS("visibility", "visible");
+  await expect(page.locator("html")).toHaveCSS("cursor", "none");
+});
+
 test("resolves asynchronous interactive content and removed targets under the stationary pointer", async ({
   page,
 }) => {
@@ -144,7 +192,7 @@ test("resolves asynchronous interactive content and removed targets under the st
     document.body.append(target);
   }, point);
   await page.mouse.move(point.x, point.y);
-  await inspectCursor(page, "default");
+  await inspectCursor(page, "default", true);
 
   await page.evaluate(() => {
     const wrapper = document.getElementById("cursor-test-target")!;
@@ -156,10 +204,19 @@ test("resolves asynchronous interactive content and removed targets under the st
   });
   await expect(page.locator(".cursor")).toHaveClass(/\bhover\b/);
 
+  await page.evaluate(() => {
+    const select = document.createElement("select");
+    select.style.cssText = "position:absolute;inset:0;width:100%;height:100%";
+    select.append(new Option("Keep the native pointer"));
+    document.getElementById("cursor-test-target")!.replaceChildren(select);
+  });
+  await expect(page.locator(".cursor")).toHaveCSS("visibility", "hidden");
+  await expect(page.locator("html")).not.toHaveClass(/has-custom-cursor/);
+
   await page.evaluate(() =>
     document.getElementById("cursor-test-target")!.replaceChildren(),
   );
-  await inspectCursor(page, "default");
+  await inspectCursor(page, "default", true);
   await page.mouse.move(-1, -1);
   await expect(page.locator(".cursor")).toHaveCSS("opacity", "0");
 });
@@ -207,7 +264,7 @@ test("restored Chromium history entries use the outgoing page’s latest pointer
     await page.goto("/projects/");
     await page.waitForFunction(() => window.__portfolioCursorReady);
     await page.mouse.move(120, 420);
-    await expect(page.locator(".cursor")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".cursor")).toHaveCSS("visibility", "visible");
 
     await page.evaluate(() => location.assign("/blog/"));
     await expect(page).toHaveURL("/blog/");
@@ -230,7 +287,10 @@ test("restored Chromium history entries use the outgoing page’s latest pointer
     await page.evaluate(() => history.forward());
     await page.waitForURL("/blog/", { waitUntil: "commit" });
     await expect(page.locator("html")).toHaveAttribute("data-cached", "true");
-    await expect(page.locator(".cursor")).toHaveCSS("opacity", "1");
+    await expect(page.locator(".cursor")).toHaveCSS(
+      "transform",
+      "matrix(1, 0, 0, 1, 340, 420)",
+    );
     await expect(page.locator(".cursor")).not.toHaveClass(/\bhover\b/);
   } finally {
     await browser.close();

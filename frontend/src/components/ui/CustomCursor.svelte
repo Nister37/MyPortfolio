@@ -19,6 +19,7 @@
     const listeners = new AbortController();
     const { signal } = listeners;
     let point: Point | undefined;
+    let hasMouseInput = false;
     let x = 0;
     let y = 0;
     let motionFrame = 0;
@@ -35,12 +36,14 @@
           ? document.elementFromPoint(point.x, point.y)
           : null;
       const native = Boolean(hit?.closest(NATIVE_CURSOR));
-      const active = Boolean(hit) && !native;
-      root.classList.toggle("has-custom-cursor", active);
-      cursor.classList.toggle("active", active);
+      // Saved coordinates can restore the hover state before the browser knows
+      // where to apply CSS cursor rules in this document.
+      const custom =
+        hit !== null && !native && (hasMouseInput || hit.matches(":hover"));
+      root.classList.toggle("has-custom-cursor", custom);
       cursor.classList.toggle(
         "hover",
-        active && Boolean(hit?.closest(INTERACTIVE)),
+        !native && Boolean(hit?.closest(INTERACTIVE)),
       );
     }
 
@@ -80,6 +83,7 @@
 
     function clearPoint() {
       point = undefined;
+      hasMouseInput = false;
       cancelAnimationFrame(motionFrame);
       cancelAnimationFrame(hoverFrame);
       cancelAnimationFrame(restoreFrame);
@@ -90,7 +94,8 @@
     }
 
     function onPointer(event: PointerEvent) {
-      if (mouse.matches && event.pointerType === "mouse") {
+      if (event.isTrusted && mouse.matches && event.pointerType === "mouse") {
+        hasMouseInput = true;
         setPoint({ x: event.clientX, y: event.clientY });
       }
     }
@@ -200,6 +205,7 @@
     window.addEventListener(
       "blur",
       () => {
+        hasMouseInput = false;
         release();
         queueHover();
       },
@@ -257,6 +263,7 @@
     pointer-events: none;
     z-index: 2147483647 !important;
     opacity: 0;
+    visibility: hidden;
     will-change: transform, opacity;
     transition: opacity 0.2s ease;
   }
@@ -295,7 +302,8 @@
     stroke: var(--color-base-100, #fff);
   }
 
-  .cursor:global(.active) {
+  :global(html.has-custom-cursor) .cursor {
     opacity: 1;
+    visibility: visible;
   }
 </style>
