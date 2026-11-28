@@ -42,6 +42,50 @@ npm run build
 yarn build
 ```
 
+## Project repository links
+
+Projects have an optional, ordered `repositories` field using the repeatable
+`project.repository-link` component. Each row has a required `name` and `url`
+and an optional `description`. Use an HTTPS GitHub repository URL such as
+`https://github.com/example-owner/example-backend`. Both portfolio languages use
+the same project record. Keep `githubUrl` for older projects. The frontend uses
+it when the component list has no valid entries.
+
+Once the schema has been approved and deployed, use a Strapi MCP token with
+Project read and update permission, including the repository subfields. Call
+`get_project` using the draft's `documentId` and `populate: ["repositories"]`.
+Send `update_project` with the current `title`, `slug`, and `summary`, plus the
+complete repository list in display order. The MCP tool requires those three
+project fields even when they are unchanged. The following example shows the
+tool arguments with placeholder values.
+
+```json
+{
+  "documentId": "existing-draft-document-id",
+  "data": {
+    "title": "Existing project title",
+    "slug": "existing-project-slug",
+    "summary": "Existing project summary",
+    "repositories": [
+      {
+        "name": "Backend",
+        "url": "https://github.com/example-owner/example-backend",
+        "description": "Spring Boot · Domain logic"
+      },
+      {
+        "name": "Frontend",
+        "url": "https://github.com/example-owner/example-frontend"
+      }
+    ]
+  }
+}
+```
+
+Read the draft again to verify order and URLs. When editing existing rows,
+preserve their component IDs if the MCP tool exposes them. Use Strapi Content
+Manager when the token lacks field access or MCP cannot preserve existing rows.
+Keep the project in draft until publication is separately approved.
+
 ## ⚙️ Deployment
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.

@@ -1,8 +1,12 @@
 import type { Core } from "@strapi/strapi";
+import { errors } from "@strapi/utils";
+import repositoryLink from "./components/project/repository-link.json";
 
 const GITHUB_REPO = "Nister37/MyPortfolio";
 const WORKFLOW_FILE = "deploy.yml";
 const BRANCH = "master";
+const PROJECT_UID = "api::project.project";
+const repositoryUrl = new RegExp(repositoryLink.attributes.url.regex);
 
 // Avoid triggering multiple rebuilds when Strapi batches publish operations.
 let rebuildScheduled = false;
@@ -41,7 +45,7 @@ async function triggerGitHubDeploy(strapiInstance: Core.Strapi) {
 
 const WATCHED_UIDS = [
   "api::blog-post.blog-post",
-  "api::project.project",
+  PROJECT_UID,
   "api::certificate.certificate",
 ];
 
@@ -51,6 +55,28 @@ export default {
   bootstrap({ strapi }: { strapi: Core.Strapi }) {
     // Strapi v5 Document Service middleware — runs for every document action.
     strapi.documents.use(async (context, next) => {
+      if (
+        context.uid === PROJECT_UID &&
+        (context.action === "create" || context.action === "update") &&
+        "data" in context.params
+      ) {
+        // Strapi runs its full field validation at publish time. Reject
+        // unsafe URLs earlier when a repository URL is supplied to a draft.
+        const repositories = context.params.data?.repositories;
+        if (
+          Array.isArray(repositories) &&
+          repositories.some(
+            (entry) =>
+              entry?.url != null &&
+              (typeof entry.url !== "string" || !repositoryUrl.test(entry.url)),
+          )
+        ) {
+          throw new errors.ValidationError(
+            "Repository URLs must use https://github.com/owner/repository.",
+          );
+        }
+      }
+
       const result = await next();
 
       // Fire after a publish action on watched content types.

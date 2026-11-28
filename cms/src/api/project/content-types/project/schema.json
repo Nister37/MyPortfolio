@@ -52,6 +52,11 @@
     "githubUrl": {
       "type": "string"
     },
+    "repositories": {
+      "type": "component",
+      "repeatable": true,
+      "component": "project.repository-link"
+    },
     "liveUrl": {
       "type": "string"
     },
