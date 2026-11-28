@@ -42,35 +42,53 @@ npm run build
 yarn build
 ```
 
-## Project repository links
+## Internationalization (i18n) & Project repository links
+
+Projects (`api::project.project`) and Blog Posts (`api::blog-post.blog-post`) use
+Strapi's native i18n with **English (`en`)** as the default locale and
+**Polish (`pl`)** as the secondary locale.
+
+- **Localized fields** (independent per locale):
+  - Projects: `title`, `slug`, `summary`, `problem`, `myRole`, `categories`,
+    `highlights`, `architecture`, `hardestProblem`, `lessonsLearned`, `tags`,
+    and `repositories` (localized so repository `description` can be translated
+    while sharing verified GitHub URLs).
+  - Blog Posts: `title`, `slug`, `description`, `content`, `tags`, and legacy
+    `language` (retained for backward compatibility).
+- **Non-localized fields** (automatically synchronized across locales of the
+  same `documentId` within each status):
+  - Projects: `stack`, `githubUrl`, `liveUrl`, `coverImageUrl`, `readingTime`,
+    `featured`, and `order`.
+  - Blog Posts: `translationKey`, `publishedAtCustom`, `coverImageUrl`,
+    `readingTime`, and `featured`.
 
 Projects have an optional, ordered `repositories` field using the repeatable
 `project.repository-link` component. Each row has a required `name` and `url`
 and an optional `description`. Use an HTTPS GitHub repository URL such as
-`https://github.com/example-owner/example-backend`. Both portfolio languages use
-the same project record. Keep `githubUrl` for older projects. The frontend uses
-it when the component list has no valid entries.
+`https://github.com/example-owner/example-backend`. Keep `githubUrl` for older
+projects; the frontend uses it when the component list has no valid entries.
 
-Once the schema has been approved and deployed, use a Strapi MCP token with
-Project read and update permission, including the repository subfields. Call
-`get_project` using the draft's `documentId` and `populate: ["repositories"]`.
-Send `update_project` with the current `title`, `slug`, and `summary`, plus the
-complete repository list in display order. The MCP tool requires those three
-project fields even when they are unchanged. The following example shows the
-tool arguments with placeholder values.
+Once the schema is deployed, use the scoped draft-only Strapi MCP token with
+Project read, create, and update permissions. Pass `locale: "en"` or
+`locale: "pl"` to `list_project`, `get_project`, `create_project`, and
+`update_project` (using the same `documentId` across locales). Send
+`update_project` with the required fields (`title`, `slug`, `summary`,
+`featured`) plus the complete repository list in display order:
 
 ```json
 {
   "documentId": "existing-draft-document-id",
+  "locale": "pl",
   "data": {
     "title": "Existing project title",
     "slug": "existing-project-slug",
-    "summary": "Existing project summary",
+    "summary": "Polskie podsumowanie projektu",
+    "featured": true,
     "repositories": [
       {
         "name": "Backend",
         "url": "https://github.com/example-owner/example-backend",
-        "description": "Spring Boot · Domain logic"
+        "description": "Spring Boot · Logika domenowa"
       },
       {
         "name": "Frontend",
@@ -81,10 +99,8 @@ tool arguments with placeholder values.
 }
 ```
 
-Read the draft again to verify order and URLs. When editing existing rows,
-preserve their component IDs if the MCP tool exposes them. Use Strapi Content
-Manager when the token lacks field access or MCP cannot preserve existing rows.
-Keep the project in draft until publication is separately approved.
+Read the draft again to verify locale, order, and URLs. Keep localizations in
+draft until publication is explicitly approved in Strapi Content Manager.
 
 ## ⚙️ Deployment
 

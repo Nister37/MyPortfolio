@@ -49,10 +49,69 @@ const WATCHED_UIDS = [
   "api::certificate.certificate",
 ];
 
+async function ensureLocalesAndMigrateLegacyRows(strapi: Core.Strapi) {
+  const localesService = strapi.plugin("i18n")?.service("locales") as
+    | {
+        findByCode: (code: string) => Promise<unknown>;
+        create: (locale: { code: string; name: string }) => Promise<unknown>;
+        getDefaultLocale: () => Promise<string | null>;
+        setDefaultLocale: (params: { code: string }) => Promise<unknown>;
+      }
+    | undefined;
+
+  if (localesService) {
+    if (!(await localesService.findByCode("en"))) {
+      await localesService.create({ code: "en", name: "English (en)" });
+      strapi.log.info("[i18n-bootstrap] Created default locale 'en'.");
+    }
+    const defaultLocale = await localesService.getDefaultLocale();
+    if (!defaultLocale) {
+      await localesService.setDefaultLocale({ code: "en" });
+      strapi.log.info("[i18n-bootstrap] Set default locale to 'en'.");
+    }
+    if (!(await localesService.findByCode("pl"))) {
+      await localesService.create({ code: "pl", name: "Polish (pl)" });
+      strapi.log.info("[i18n-bootstrap] Created secondary locale 'pl'.");
+    }
+  }
+
+  const knex = strapi.db.connection;
+
+  // Idempotently migrate pre-i18n rows (locale IS NULL) in place without
+  // altering document_id, publication state, or component relations.
+  if (await knex.schema.hasTable("projects")) {
+    const updatedProjects = await knex("projects")
+      .whereNull("locale")
+      .update({ locale: "en" });
+    if (updatedProjects > 0) {
+      strapi.log.info(
+        `[i18n-bootstrap] Assigned locale 'en' to ${updatedProjects} legacy project row(s).`,
+      );
+    }
+  }
+
+  if (await knex.schema.hasTable("blog_posts")) {
+    const updatedPlPosts = await knex("blog_posts")
+      .whereNull("locale")
+      .where("language", "pl")
+      .update({ locale: "pl" });
+    const updatedEnPosts = await knex("blog_posts")
+      .whereNull("locale")
+      .update({ locale: "en" });
+    if (updatedPlPosts + updatedEnPosts > 0) {
+      strapi.log.info(
+        `[i18n-bootstrap] Assigned locale to legacy blog_post row(s): en=${updatedEnPosts}, pl=${updatedPlPosts}.`,
+      );
+    }
+  }
+}
+
 export default {
   register() {},
 
-  bootstrap({ strapi }: { strapi: Core.Strapi }) {
+  async bootstrap({ strapi }: { strapi: Core.Strapi }) {
+    await ensureLocalesAndMigrateLegacyRows(strapi);
+
     // Strapi v5 Document Service middleware — runs for every document action.
     strapi.documents.use(async (context, next) => {
       if (
