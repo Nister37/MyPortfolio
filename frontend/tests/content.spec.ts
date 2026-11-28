@@ -101,7 +101,18 @@ test("renders blog Blocks and Mermaid, switches translated slugs, and handles em
   await page.goto("/blog/deployment-notes/");
   const main = page.getByRole("main");
   await expect(main).toContainText("The English post body.");
-  await expect(main.locator("pre.mermaid svg")).toBeVisible();
+  const diagram = main.locator("pre.mermaid");
+  await expect(diagram).toContainText("flowchart TD");
+  await expect(diagram.locator("svg")).toHaveCount(0);
+  await diagram.scrollIntoViewIfNeeded();
+  await expect(diagram.locator("svg")).toBeVisible();
+  const darkDiagram = await diagram.innerHTML();
+  await page.evaluate(() => {
+    document.documentElement.dataset.theme = "portfolio-light";
+  });
+  await expect.poll(() => diagram.innerHTML()).not.toBe(darkDiagram);
+  await expect(diagram.locator("svg")).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   await page
     .getByRole("link", { name: "PL", exact: true })
     .filter({ visible: true })
@@ -117,4 +128,24 @@ test("renders blog Blocks and Mermaid, switches translated slugs, and handles em
   await page.goto("/blog/empty-post/");
   await expect(main.locator(".prose-portfolio")).toHaveCount(0);
   await expect(main).toContainText("Full article content will appear here");
+});
+
+test("keeps the hero gradient and skips the shader download without WebGPU", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "gpu", { value: undefined });
+  });
+  const shaderRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/\/PaintFlowShader\.[^/]+\.js$/.test(new URL(request.url()).pathname)) {
+      shaderRequests.push(request.url());
+    }
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => window.__portfolioShaderReady);
+  await expect(page.locator("#site-preloader")).toHaveCount(0);
+  await expect(page.locator(".paint-flow-fallback")).toBeVisible();
+  await expect(page.locator(".paint-flow-canvas")).toHaveCount(0);
+  expect(shaderRequests).toEqual([]);
 });

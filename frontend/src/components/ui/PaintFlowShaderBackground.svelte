@@ -1,151 +1,77 @@
 <script lang="ts">
-  import { onMount, onDestroy } from "svelte";
-  import {
-    Shader,
-    FilmGrain,
-    Glow,
-    Swirl,
-    Blob,
-    WaveDistortion,
-    ChromaticAberration,
-    isWebGPUSupported,
-  } from "shaders/svelte";
+  import { onMount } from "svelte";
 
-  /**
-   * Paint Flow 2 background shader (https://shaders.com/collection/paint-flow/d8490634-dae8-4e69-b23a-11b91995bc33).
-   * WebGPU-powered dynamic liquid wave gradient with organic swirl, glowing highlights,
-   * subtle wave distortion, chromatic aberration, and delicate film grain.
-   */
-
-  export let id: string = "paint-flow-bg";
+  export let id = "paint-flow-bg";
 
   let theme: "dark" | "light" = "dark";
-  let themeObserver: MutationObserver | undefined;
-  let supportsWebGPU = false;
-  let mounted = false;
-
-  function readTheme(): "dark" | "light" {
-    if (typeof document === "undefined") return "dark";
-    const attr = document.documentElement.getAttribute("data-theme");
-    return attr === "portfolio-light" ? "light" : "dark";
-  }
-
+  let ShaderEffect:
+    typeof import("./PaintFlowShader.svelte").default | undefined;
   let safetyTimer: number | undefined;
+  let paintFrame: number | undefined;
+  let ready = false;
 
   function signalReady() {
-    if (safetyTimer !== undefined) {
-      window.clearTimeout(safetyTimer);
-      safetyTimer = undefined;
-    }
-    if (typeof window !== "undefined") {
-      window.__portfolioShaderReady = true;
-      window.__portfolioReady = true;
-      window.dispatchEvent(new CustomEvent("portfolio-ready"));
-    }
-  }
-
-  function handleShaderReady() {
-    signalReady();
+    window.clearTimeout(safetyTimer);
+    if (ready) return;
+    ready = true;
+    window.__portfolioShaderReady = true;
+    window.__portfolioReady = true;
+    window.dispatchEvent(new CustomEvent("portfolio-ready"));
   }
 
   function handleUnavailable() {
-    supportsWebGPU = false;
+    ShaderEffect = undefined;
     signalReady();
   }
 
   onMount(() => {
-    supportsWebGPU = isWebGPUSupported();
-    theme = readTheme();
-    mounted = true;
+    const root = document.documentElement;
+    const updateTheme = () => {
+      theme = root.dataset.theme === "portfolio-light" ? "light" : "dark";
+    };
+    updateTheme();
+    const themeObserver = new MutationObserver(updateTheme);
+    themeObserver.observe(root, { attributeFilter: ["data-theme"] });
 
-    if (!supportsWebGPU) {
-      signalReady();
-    } else {
-      // Signal ready once canvas is mounted and painted to screen compositor
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          signalReady();
+    let active = true;
+    if ("gpu" in navigator && navigator.gpu) {
+      // Keep the existing CSS gradient visible while the above-the-fold effect loads.
+      safetyTimer = window.setTimeout(signalReady, 2000);
+      void import("./PaintFlowShader.svelte")
+        .then(({ default: effect }) => {
+          if (!active) return;
+          ShaderEffect = effect;
+          paintFrame = requestAnimationFrame(() => {
+            paintFrame = requestAnimationFrame(signalReady);
+          });
+        })
+        .catch(() => {
+          if (active) handleUnavailable();
         });
-      });
-      safetyTimer = window.setTimeout(() => {
-        signalReady();
-      }, 2000);
+    } else {
+      signalReady();
     }
 
-    themeObserver = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (
-          mutation.type === "attributes" &&
-          mutation.attributeName === "data-theme"
-        ) {
-          theme = readTheme();
-        }
-      }
-    });
-
-    themeObserver.observe(document.documentElement, { attributes: true });
-  });
-
-  onDestroy(() => {
-    if (safetyTimer !== undefined) {
+    return () => {
+      active = false;
       window.clearTimeout(safetyTimer);
-    }
-    themeObserver?.disconnect();
+      if (paintFrame !== undefined) cancelAnimationFrame(paintFrame);
+      themeObserver.disconnect();
+    };
   });
 </script>
 
-{#if mounted && supportsWebGPU}
+{#if ShaderEffect}
   <div {id} class="paint-flow-shader-wrapper theme-{theme}" aria-hidden="true">
-    <Shader
-      disableTelemetry={true}
-      toneMapping="neutral"
-      class="paint-flow-canvas"
-      onready={handleShaderReady}
+    <svelte:component
+      this={ShaderEffect}
+      onready={signalReady}
       onunavailable={handleUnavailable}
-    >
-      <FilmGrain strength={0.15}>
-        <Glow blendMode="screen" intensity={0.14} size={15} threshold={0.35}>
-          <Swirl
-            colorA="#6ce1e6"
-            colorB="#5326a8"
-            colorSpace="oklch"
-            detail={2.5}
-            speed={0.8}
-          />
-          <Blob
-            center={{
-              x: 0.06,
-              y: 0.77,
-            }}
-            colorA="#82e354"
-            colorB="#b95ab4"
-            colorSpace="oklch"
-            highlightColor="#2ba7ff"
-            highlightIntensity={0.8}
-            opacity={0.9}
-            size={0.54}
-            softness={1}
-            speed={1.2}
-          />
-          <WaveDistortion
-            angle={156}
-            edges="mirror"
-            frequency={6}
-            speed={2.5}
-            strength={0.15}
-          />
-          <ChromaticAberration
-            blueOffset={1.5}
-            redOffset={-1.5}
-            strength={0.02}
-          />
-        </Glow>
-      </FilmGrain>
-    </Shader>
+    />
     <div class="shader-fade" aria-hidden="true"></div>
   </div>
 {:else}
-  <!-- Fallback for environments without WebGPU or when reduced motion is preferred -->
+  <!-- The gradient also covers browsers without WebGPU. -->
   <div {id} class="paint-flow-fallback theme-{theme}" aria-hidden="true"></div>
 {/if}
 

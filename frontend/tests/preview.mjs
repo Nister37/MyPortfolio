@@ -115,6 +115,9 @@ const posts = [
     featured: true,
     content: [
       paragraph(text("The English post body.")),
+      ...Array.from({ length: 32 }, (_, index) =>
+        paragraph(text(`Deployment note ${index + 1} for the service.`)),
+      ),
       { type: "code", children: [text("mermaid\nflowchart TD\nA --> B")] },
     ],
   },

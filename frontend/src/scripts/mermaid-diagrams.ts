@@ -1,6 +1,5 @@
-import mermaid from "mermaid";
-
 const selector = ".prose-portfolio pre.mermaid";
+const diagrams = Array.from(document.querySelectorAll<HTMLElement>(selector));
 const sourceByDiagram = new WeakMap<HTMLElement, string>();
 
 function currentTheme(): "default" | "dark" {
@@ -11,8 +10,7 @@ function currentTheme(): "default" | "dark" {
 }
 
 async function renderDiagrams() {
-  const diagrams = Array.from(document.querySelectorAll<HTMLElement>(selector));
-  if (diagrams.length === 0) return;
+  const { default: mermaid } = await import("mermaid");
 
   for (const diagram of diagrams) {
     const source = sourceByDiagram.get(diagram) ?? diagram.textContent ?? "";
@@ -40,15 +38,24 @@ function queueRender() {
     );
 }
 
-queueRender();
+function startRendering() {
+  queueRender();
+  const themeObserver = new MutationObserver(queueRender);
+  themeObserver.observe(document.documentElement, {
+    attributeFilter: ["data-theme"],
+  });
+}
 
-const themeObserver = new MutationObserver((mutations) => {
-  if (mutations.some((mutation) => mutation.attributeName === "data-theme")) {
-    queueRender();
-  }
-});
-
-themeObserver.observe(document.documentElement, {
-  attributes: true,
-  attributeFilter: ["data-theme"],
-});
+if (diagrams.length && "IntersectionObserver" in window) {
+  const viewportObserver = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      viewportObserver.disconnect();
+      startRendering();
+    },
+    { rootMargin: "400px 0px" },
+  );
+  diagrams.forEach((diagram) => viewportObserver.observe(diagram));
+} else if (diagrams.length) {
+  startRendering();
+}
