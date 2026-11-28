@@ -1,6 +1,7 @@
 [build]
-builder = "nixpacks"
+builder = "RAILPACK"
 buildCommand = "npm run build"
+watchPatterns = ["/cms/**"]
 
 [deploy]
 startCommand = "npm run start"
