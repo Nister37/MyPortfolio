@@ -39,6 +39,53 @@
   gap: 0.75rem;
 }
 
+.skill-entry__label {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 1rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  text-align: start;
+}
+
+.skill-entry__toggle {
+  cursor: pointer;
+}
+
+.skill-entry__chevron {
+  transition: transform 220ms ease;
+}
+
+.skill-entry__toggle[aria-expanded="true"] .skill-entry__chevron {
+  transform: rotate(90deg);
+}
+
+.skill-entry__disclosure {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms ease,
+    opacity 210ms ease;
+}
+
+.skill-entry__disclosure[data-expanded] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.skill-entry__disclosure-content {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-entry__chevron,
+  .skill-entry__disclosure {
+    transition: none;
+  }
+}
+
 .skill-meter {
   --skill-bean-width: calc((100% - 0.88rem) / 5);
   --skill-scan-end: 100%;

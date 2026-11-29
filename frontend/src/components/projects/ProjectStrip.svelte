@@ -1,5 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount } from "svelte";
+  import { flip } from "svelte/animate";
+  import { cubicOut } from "svelte/easing";
+  import { scale } from "svelte/transition";
   import ChevronLeft from "lucide-svelte/icons/chevron-left";
   import ChevronRight from "lucide-svelte/icons/chevron-right";
   import type { Project } from "../../lib/cms/projects";
@@ -10,6 +13,7 @@
   export let projectBase = "/projects/";
   export let lang: "en" | "pl" = "en";
   export let headingTag: "h2" | "h3" = "h3";
+  export let animateLayout = false;
 
   let track: HTMLElement;
   let canScrollPrevious = false;
@@ -23,8 +27,13 @@
   let updateFrame: number | undefined;
   let wheelFrame: number | undefined;
   let wheelTarget = 0;
+  let reducedMotion = false;
 
   const dragThreshold = 7;
+
+  $: flipDuration = animateLayout && !reducedMotion ? 420 : 0;
+  $: fadeDuration = animateLayout && !reducedMotion ? 300 : 0;
+  $: if (track && projects) scheduleControlUpdate();
 
   $: labels =
     lang === "pl"
@@ -204,9 +213,14 @@
   }
 
   onMount(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const updateMotion = () => (reducedMotion = motion.matches);
+    updateMotion();
+    motion.addEventListener("change", updateMotion);
     resizeObserver = new ResizeObserver(updateControls);
     resizeObserver.observe(track);
     updateControls();
+    return () => motion.removeEventListener("change", updateMotion);
   });
 
   onDestroy(() => {
@@ -270,8 +284,21 @@
       on:dragstart={(event) => event.preventDefault()}
     >
       {#each projects as project (project.slug)}
-        <li data-project-card>
-          <ProjectCard {project} {projectBase} {lang} {headingTag} />
+        <li
+          data-project-card={project.slug}
+          animate:flip={{ duration: flipDuration, easing: cubicOut }}
+        >
+          <div
+            class="h-full"
+            transition:scale={{
+              duration: fadeDuration,
+              start: 0.96,
+              easing: cubicOut,
+            }}
+            on:outroend={scheduleControlUpdate}
+          >
+            <ProjectCard {project} {projectBase} {lang} {headingTag} />
+          </div>
         </li>
       {/each}
     </ul>

@@ -51,6 +51,11 @@
   }
 }
 
+.site-dialog--reverse-exit .site-dialog__backdrop,
+.site-dialog--reverse-exit .site-dialog__panel {
+  animation-fill-mode: both;
+}
+
 .site-dialog__close {
   position: absolute;
   top: 0.6rem;

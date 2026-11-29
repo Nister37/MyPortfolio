@@ -160,6 +160,6 @@ const hasMermaidDiagrams = proseSections.some((section) =>
         <a href={allProjectsHref} class="btn btn-ghost">{copy.allProjects}</a>
       </div>
     </Section>
-    {hasMermaidDiagrams && <MermaidDiagrams />}
+    {hasMermaidDiagrams && <MermaidDiagrams {lang} expandable />}
   </main>
 </BaseLayout>

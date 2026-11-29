@@ -1,11 +1,10 @@
 import { openDialog } from "./dialog";
 
-const dialog = document.getElementById("cv-dialog");
-
-if (dialog) {
-  document
-    .querySelectorAll<HTMLButtonElement>("[data-cv-trigger]")
-    .forEach((trigger) => {
-      trigger.addEventListener("click", () => openDialog(dialog, trigger));
-    });
-}
+document.addEventListener("click", (event) => {
+  if (event.defaultPrevented || !(event.target instanceof Element)) return;
+  const trigger = event.target.closest<HTMLButtonElement>(
+    "button[data-cv-trigger]",
+  );
+  const dialog = document.getElementById("cv-dialog");
+  if (trigger && dialog) openDialog(dialog, trigger);
+});

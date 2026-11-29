@@ -170,6 +170,7 @@ const projects = [
     order: 2,
     title: "Example project",
     slug: "example-project",
+    developmentStatus: "completed",
     summary: "A project without repository and demo links.",
     categories: ["Web"],
     stack: ["Astro"],
@@ -216,6 +217,7 @@ const projects = [
     order: 3,
     title: "Repository showcase",
     slug: "repository-showcase",
+    developmentStatus: "in-progress",
     summary: "A project composed of several services.",
     categories: ["Platform"],
     featured: true,
@@ -246,6 +248,7 @@ const projects = [
     order: 4,
     title: "Single repository project",
     slug: "single-repository-project",
+    developmentStatus: null,
     summary: "A project with a single repository component.",
     categories: ["Platform"],
     featured: true,
@@ -426,6 +429,20 @@ if (localMediaDir) {
       title: demo.name,
       summary: `Local playback verification for ${demo.name}.`,
       demoVideos: [fixtureDemoVideo(demo)],
+    });
+  }
+  for (const [slug, title] of [
+    ["catsos", "CatSOS"],
+    ["packplay", "PackPlay"],
+  ]) {
+    projects.push({
+      documentId: `${slug}-no-demo-fixture`,
+      locale: "en",
+      publishedAt: PUBLISHED_AT,
+      slug,
+      title,
+      summary: "A case study without a configured walkthrough.",
+      demoVideos: [],
     });
   }
 }

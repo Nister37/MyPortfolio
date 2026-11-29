@@ -1,0 +1,92 @@
+---
+import type { Skill, SkillLevel } from "../../data/skills";
+import SkillMeter from "./SkillMeter.astro";
+
+interface Props {
+  skill: Skill;
+  childrenId: string;
+  hierarchical: boolean;
+  meterLabel: (level: SkillLevel) => string;
+}
+
+const { skill, childrenId, hierarchical, meterLabel } = Astro.props;
+const children = hierarchical ? (skill.children ?? []) : [];
+---
+
+<li class="bg-base-200/60 min-w-0 rounded-md px-3 py-2.5">
+  <div class="skill-entry">
+    {
+      children.length ? (
+        <button
+          type="button"
+          class="skill-entry__label skill-entry__toggle focus-visible:ring-primary rounded focus-visible:ring-2"
+          data-skill-toggle
+          aria-expanded="false"
+          aria-controls={childrenId}
+        >
+          <svg
+            class="skill-entry__chevron text-primary"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="m9 18 6-6-6-6"
+            />
+          </svg>
+          <span class="truncate text-sm font-medium">{skill.name}</span>
+        </button>
+      ) : hierarchical ? (
+        <span class="skill-entry__label">
+          <span aria-hidden="true" />
+          <span class="truncate text-sm font-medium">{skill.name}</span>
+        </span>
+      ) : (
+        <span class="truncate text-sm font-medium">{skill.name}</span>
+      )
+    }
+    {
+      skill.level && (
+        <SkillMeter
+          level={skill.level}
+          name={skill.name}
+          label={meterLabel(skill.level)}
+        />
+      )
+    }
+  </div>
+
+  {
+    children.length > 0 && (
+      <div
+        id={childrenId}
+        class="skill-entry__disclosure"
+        aria-hidden="true"
+        inert
+      >
+        <div class="skill-entry__disclosure-content">
+          <ul class="space-y-2 pt-2 pl-6">
+            {children.map((child) => (
+              <li class="skill-entry">
+                <span class="truncate text-sm">{child.name}</span>
+                {child.level && (
+                  <SkillMeter
+                    level={child.level}
+                    name={child.name}
+                    label={meterLabel(child.level)}
+                  />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    )
+  }
+</li>

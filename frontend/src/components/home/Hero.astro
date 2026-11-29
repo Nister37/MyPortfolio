@@ -95,163 +95,164 @@ const c = homeCopy[lang].hero;
 </section>
 
 <script>
-  document
-    .querySelectorAll<HTMLElement>("[data-typewriter-panel]")
-    .forEach((panel) => {
-      const output = panel.querySelector<HTMLElement>(
-        "[data-typewriter-output]",
-      );
-      const encodedLines = panel.dataset.lines;
-      const encodedErrorLines = panel.dataset.errorLines;
-      if (!output || !encodedLines || !encodedErrorLines) return;
-      const typewriterOutput = output;
+  import { onPortfolioPage } from "../../scripts/portfolio-page";
+  onPortfolioPage((signal) => {
+    document
+      .querySelectorAll<HTMLElement>("[data-typewriter-panel]")
+      .forEach((panel) => {
+        const output = panel.querySelector<HTMLElement>(
+          "[data-typewriter-output]",
+        );
+        const encodedLines = panel.dataset.lines;
+        const encodedErrorLines = panel.dataset.errorLines;
+        if (!output || !encodedLines || !encodedErrorLines) return;
+        const typewriterOutput = output;
 
-      const lines = JSON.parse(encodedLines) as string[];
-      const errorLines = JSON.parse(encodedErrorLines) as string[];
-      if (lines.length === 0 || errorLines.length === 0) return;
+        const lines = JSON.parse(encodedLines) as string[];
+        const errorLines = JSON.parse(encodedErrorLines) as string[];
+        if (lines.length === 0 || errorLines.length === 0) return;
 
-      const reducedMotion = window.matchMedia(
-        "(prefers-reduced-motion: reduce)",
-      ).matches;
-      const terminalFile = panel.querySelector<HTMLElement>(
-        "[data-terminal-file]",
-      );
-      const terminalObject = panel.querySelector<HTMLElement>(
-        "[data-terminal-object]",
-      );
-      const terminalMethod = panel.querySelector<HTMLElement>(
-        "[data-terminal-method]",
-      );
-      const terminalComment = panel.querySelector<HTMLElement>(
-        "[data-terminal-comment]",
-      );
+        const reducedMotion = window.matchMedia(
+          "(prefers-reduced-motion: reduce)",
+        ).matches;
+        const terminalFile = panel.querySelector<HTMLElement>(
+          "[data-terminal-file]",
+        );
+        const terminalObject = panel.querySelector<HTMLElement>(
+          "[data-terminal-object]",
+        );
+        const terminalMethod = panel.querySelector<HTMLElement>(
+          "[data-terminal-method]",
+        );
+        const terminalComment = panel.querySelector<HTMLElement>(
+          "[data-terminal-comment]",
+        );
 
-      let lineIndex = 0;
-      let characterIndex = lines[0].length;
-      let deleting = true;
-      let typewriterTimer: number | undefined;
-      let errorInterval: number | undefined;
-      let resetTimer: number | undefined;
-      let lightCleanupTimer: number | undefined;
-      let shakeCleanupTimer: number | undefined;
+        let lineIndex = 0;
+        let characterIndex = lines[0].length;
+        let deleting = true;
+        let typewriterTimer: number | undefined;
+        let errorInterval: number | undefined;
+        let resetTimer: number | undefined;
+        let lightCleanupTimer: number | undefined;
+        let shakeCleanupTimer: number | undefined;
 
-      function scheduleTypewriter(delay: number) {
-        typewriterTimer = window.setTimeout(typeNextCharacter, delay);
-      }
+        function scheduleTypewriter(delay: number) {
+          typewriterTimer = window.setTimeout(typeNextCharacter, delay);
+        }
 
-      function typeNextCharacter() {
-        const line = lines[lineIndex];
+        function typeNextCharacter() {
+          const line = lines[lineIndex];
 
-        if (!deleting) {
-          characterIndex += 1;
-          typewriterOutput.textContent = line.slice(0, characterIndex);
+          if (!deleting) {
+            characterIndex += 1;
+            typewriterOutput.textContent = line.slice(0, characterIndex);
 
-          if (characterIndex >= line.length) {
-            deleting = true;
-            scheduleTypewriter(1800);
+            if (characterIndex >= line.length) {
+              deleting = true;
+              scheduleTypewriter(1800);
+              return;
+            }
+
+            scheduleTypewriter(48);
             return;
           }
 
-          scheduleTypewriter(48);
-          return;
+          characterIndex -= 1;
+          typewriterOutput.textContent = line.slice(0, characterIndex);
+
+          if (characterIndex <= 0) {
+            deleting = false;
+            lineIndex = (lineIndex + 1) % lines.length;
+            scheduleTypewriter(320);
+            return;
+          }
+
+          scheduleTypewriter(24);
         }
 
-        characterIndex -= 1;
-        typewriterOutput.textContent = line.slice(0, characterIndex);
+        function restoreTerminal() {
+          if (errorInterval !== undefined) window.clearInterval(errorInterval);
+          document.body.classList.add("terminal-easter-egg-ending");
+          lightCleanupTimer = window.setTimeout(() => {
+            document.body.classList.remove(
+              "terminal-easter-egg-active",
+              "terminal-easter-egg-ending",
+              "terminal-easter-egg-shaking",
+            );
+          }, 1200);
+          panel.classList.remove("hero-terminal--error");
+          panel.setAttribute("aria-pressed", "false");
+          if (terminalFile) terminalFile.textContent = "portfolio.java";
+          if (terminalObject) terminalObject.textContent = "portfolio";
+          if (terminalMethod) terminalMethod.textContent = "execute";
+          if (terminalComment) {
+            terminalComment.textContent = "// build · automate · deploy";
+          }
 
-        if (characterIndex <= 0) {
-          deleting = false;
           lineIndex = (lineIndex + 1) % lines.length;
-          scheduleTypewriter(320);
-          return;
+          characterIndex = 0;
+          deleting = false;
+          typewriterOutput.textContent = "";
+          if (reducedMotion) typewriterOutput.textContent = lines[lineIndex];
+          else scheduleTypewriter(320);
         }
 
-        scheduleTypewriter(24);
-      }
+        function triggerEasterEgg() {
+          if (panel.classList.contains("hero-terminal--error")) return;
+          if (typewriterTimer !== undefined)
+            window.clearTimeout(typewriterTimer);
+          if (lightCleanupTimer !== undefined) {
+            window.clearTimeout(lightCleanupTimer);
+          }
+          if (shakeCleanupTimer !== undefined) {
+            window.clearTimeout(shakeCleanupTimer);
+          }
 
-      function restoreTerminal() {
-        if (errorInterval !== undefined) window.clearInterval(errorInterval);
-        document.body.classList.add("terminal-easter-egg-ending");
-        lightCleanupTimer = window.setTimeout(() => {
           document.body.classList.remove(
             "terminal-easter-egg-active",
             "terminal-easter-egg-ending",
             "terminal-easter-egg-shaking",
           );
-        }, 1200);
-        panel.classList.remove("hero-terminal--error");
-        panel.setAttribute("aria-pressed", "false");
-        if (terminalFile) terminalFile.textContent = "portfolio.java";
-        if (terminalObject) terminalObject.textContent = "portfolio";
-        if (terminalMethod) terminalMethod.textContent = "execute";
-        if (terminalComment) {
-          terminalComment.textContent = "// build · automate · deploy";
+          void document.body.offsetWidth;
+          document.body.classList.add(
+            "terminal-easter-egg-active",
+            "terminal-easter-egg-shaking",
+          );
+          shakeCleanupTimer = window.setTimeout(() => {
+            document.body.classList.remove("terminal-easter-egg-shaking");
+          }, 700);
+          panel.classList.add("hero-terminal--error");
+          panel.setAttribute("aria-pressed", "true");
+          if (terminalFile) terminalFile.textContent = "runtime.log";
+          if (terminalObject) terminalObject.textContent = "runtime";
+          if (terminalMethod) terminalMethod.textContent = "failure";
+          if (terminalComment) {
+            terminalComment.textContent = "// panic · rollback · recover";
+          }
+
+          let errorIndex = 0;
+          typewriterOutput.textContent = errorLines[errorIndex];
+          if (!reducedMotion) {
+            errorInterval = window.setInterval(() => {
+              errorIndex = (errorIndex + 1) % errorLines.length;
+              typewriterOutput.textContent = errorLines[errorIndex];
+            }, 900);
+          }
+
+          resetTimer = window.setTimeout(restoreTerminal, 5000);
         }
 
-        lineIndex = (lineIndex + 1) % lines.length;
-        characterIndex = 0;
-        deleting = false;
-        typewriterOutput.textContent = "";
-        if (reducedMotion) typewriterOutput.textContent = lines[lineIndex];
-        else scheduleTypewriter(320);
-      }
+        panel.addEventListener("click", triggerEasterEgg);
+        panel.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          triggerEasterEgg();
+        });
 
-      function triggerEasterEgg() {
-        if (panel.classList.contains("hero-terminal--error")) return;
-        if (typewriterTimer !== undefined) window.clearTimeout(typewriterTimer);
-        if (lightCleanupTimer !== undefined) {
-          window.clearTimeout(lightCleanupTimer);
-        }
-        if (shakeCleanupTimer !== undefined) {
-          window.clearTimeout(shakeCleanupTimer);
-        }
+        if (!reducedMotion) scheduleTypewriter(1800);
 
-        document.body.classList.remove(
-          "terminal-easter-egg-active",
-          "terminal-easter-egg-ending",
-          "terminal-easter-egg-shaking",
-        );
-        void document.body.offsetWidth;
-        document.body.classList.add(
-          "terminal-easter-egg-active",
-          "terminal-easter-egg-shaking",
-        );
-        shakeCleanupTimer = window.setTimeout(() => {
-          document.body.classList.remove("terminal-easter-egg-shaking");
-        }, 700);
-        panel.classList.add("hero-terminal--error");
-        panel.setAttribute("aria-pressed", "true");
-        if (terminalFile) terminalFile.textContent = "runtime.log";
-        if (terminalObject) terminalObject.textContent = "runtime";
-        if (terminalMethod) terminalMethod.textContent = "failure";
-        if (terminalComment) {
-          terminalComment.textContent = "// panic · rollback · recover";
-        }
-
-        let errorIndex = 0;
-        typewriterOutput.textContent = errorLines[errorIndex];
-        if (!reducedMotion) {
-          errorInterval = window.setInterval(() => {
-            errorIndex = (errorIndex + 1) % errorLines.length;
-            typewriterOutput.textContent = errorLines[errorIndex];
-          }, 900);
-        }
-
-        resetTimer = window.setTimeout(restoreTerminal, 5000);
-      }
-
-      panel.addEventListener("click", triggerEasterEgg);
-      panel.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        triggerEasterEgg();
-      });
-
-      if (!reducedMotion) scheduleTypewriter(1800);
-
-      window.addEventListener(
-        "pagehide",
-        () => {
+        function stopTimers() {
           if (typewriterTimer !== undefined)
             window.clearTimeout(typewriterTimer);
           if (errorInterval !== undefined) window.clearInterval(errorInterval);
@@ -265,60 +266,68 @@ const c = homeCopy[lang].hero;
             "terminal-easter-egg-ending",
             "terminal-easter-egg-shaking",
           );
-        },
-        { once: true },
-      );
-    });
+        }
+        signal.addEventListener("abort", stopTimers, { once: true });
+        window.addEventListener("pagehide", stopTimers, { once: true, signal });
+      });
 
-  document
-    .querySelectorAll<HTMLElement>("[data-role-headline]")
-    .forEach((headline) => {
-      const encodedHeadlines = headline.dataset.headlines;
-      if (
-        !encodedHeadlines ||
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches
-      ) {
-        return;
-      }
+    document
+      .querySelectorAll<HTMLElement>("[data-role-headline]")
+      .forEach((headline) => {
+        const encodedHeadlines = headline.dataset.headlines;
+        if (
+          !encodedHeadlines ||
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ) {
+          return;
+        }
 
-      const headlines = JSON.parse(encodedHeadlines) as string[];
-      if (headlines.length < 2) return;
+        const headlines = JSON.parse(encodedHeadlines) as string[];
+        if (headlines.length < 2) return;
 
-      let headlineIndex = 0;
-      const switchHeadline = async () => {
-        await headline.animate(
-          [
-            { opacity: 1, transform: "translateX(0)" },
-            { opacity: 0, transform: "translateX(2rem)" },
-          ],
-          {
-            duration: 170,
-            easing: "cubic-bezier(0.55, 0, 1, 0.45)",
-            fill: "forwards",
-          },
-        ).finished;
+        let headlineIndex = 0;
+        let headlineTimer: number;
+        const switchHeadline = async () => {
+          if (signal.aborted) return;
+          await headline.animate(
+            [
+              { opacity: 1, transform: "translateX(0)" },
+              { opacity: 0, transform: "translateX(2rem)" },
+            ],
+            {
+              duration: 170,
+              easing: "cubic-bezier(0.55, 0, 1, 0.45)",
+              fill: "forwards",
+            },
+          ).finished;
+          if (signal.aborted) return;
 
-        headlineIndex = (headlineIndex + 1) % headlines.length;
-        headline.textContent = headlines[headlineIndex];
+          headlineIndex = (headlineIndex + 1) % headlines.length;
+          headline.textContent = headlines[headlineIndex];
 
-        await headline.animate(
-          [
-            { opacity: 0, transform: "translateX(-2rem)" },
-            { opacity: 1, transform: "translateX(0.12rem)", offset: 0.82 },
-            { opacity: 1, transform: "translateX(0)" },
-          ],
-          {
-            duration: 290,
-            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-            fill: "forwards",
-          },
-        ).finished;
+          await headline.animate(
+            [
+              { opacity: 0, transform: "translateX(-2rem)" },
+              { opacity: 1, transform: "translateX(0.12rem)", offset: 0.82 },
+              { opacity: 1, transform: "translateX(0)" },
+            ],
+            {
+              duration: 290,
+              easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+              fill: "forwards",
+            },
+          ).finished;
 
-        window.setTimeout(switchHeadline, 2800);
-      };
+          if (!signal.aborted)
+            headlineTimer = window.setTimeout(switchHeadline, 2800);
+        };
 
-      window.setTimeout(switchHeadline, 2800);
-    });
+        headlineTimer = window.setTimeout(switchHeadline, 2800);
+        signal.addEventListener("abort", () => clearTimeout(headlineTimer), {
+          once: true,
+        });
+      });
+  });
 </script>
 
 <style>

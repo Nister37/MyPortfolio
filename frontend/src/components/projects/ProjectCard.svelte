@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
+  import ProjectDevelopmentStatus from "./ProjectDevelopmentStatus.svelte";
   import ProjectRepositoryAction from "./ProjectRepositoryAction.svelte";
   import Code2 from "lucide-svelte/icons/code-2";
   import ExternalLink from "lucide-svelte/icons/external-link";
@@ -13,6 +14,7 @@
 
   let containerEl: HTMLElement;
   let contentEl: HTMLElement;
+  let trackEl: HTMLElement;
   let isOverflowing = false;
   let reducedMotion = false;
 
@@ -24,14 +26,51 @@
 
   onMount(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    const updateMotion = () => (reducedMotion = motion.matches);
+    let rateFrame = 0;
+    const updateMotion = () => {
+      reducedMotion = motion.matches;
+      cancelAnimationFrame(rateFrame);
+    };
     updateMotion();
     motion.addEventListener("change", updateMotion);
 
+    function rampRate(rate: number, duration: number) {
+      cancelAnimationFrame(rateFrame);
+      if (motion.matches) return;
+      const marquee = trackEl
+        .getAnimations()
+        .find(
+          (animation) => animation.effect?.getTiming().iterations === Infinity,
+        );
+      if (!marquee) return;
+
+      const from = marquee.playbackRate;
+      const started = performance.now();
+      function step(now: number) {
+        if (!marquee || marquee.playState === "idle") return;
+        const fraction = Math.min((now - started) / duration, 1);
+        const eased = fraction * fraction * (3 - 2 * fraction);
+        marquee.updatePlaybackRate(from + (rate - from) * eased);
+        if (fraction < 1) rateFrame = requestAnimationFrame(step);
+      }
+      rateFrame = requestAnimationFrame(step);
+    }
+
+    const slow = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") rampRate(0.2, 500);
+    };
+    const resume = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") rampRate(1, 600);
+    };
+    containerEl.addEventListener("pointerenter", slow);
+    containerEl.addEventListener("pointerleave", resume);
     checkOverflow();
     const ro = new ResizeObserver(checkOverflow);
     if (containerEl) ro.observe(containerEl);
     return () => {
+      cancelAnimationFrame(rateFrame);
+      containerEl.removeEventListener("pointerenter", slow);
+      containerEl.removeEventListener("pointerleave", resume);
       motion.removeEventListener("change", updateMotion);
       ro.disconnect();
     };
@@ -56,7 +95,8 @@
 </script>
 
 <article class="project-strip-card">
-  <div class="project-strip-card__media">
+  <div class="project-strip-card__media relative">
+    <ProjectDevelopmentStatus status={project.developmentStatus} {lang} />
     {#if project.coverImageUrl}
       <img src={project.coverImageUrl} alt="" loading="lazy" decoding="async" />
     {:else}
@@ -96,7 +136,11 @@
       role="region"
       tabindex={isOverflowing && reducedMotion ? 0 : undefined}
     >
-      <div class="tech-marquee-track" class:is-sliding={isOverflowing}>
+      <div
+        bind:this={trackEl}
+        class="tech-marquee-track"
+        class:is-sliding={isOverflowing}
+      >
         <ul
           class="tech-marquee-list"
           bind:this={contentEl}
@@ -187,11 +231,6 @@
 
   .tech-marquee-track.is-sliding {
     animation: slide-to-right 16s linear infinite;
-  }
-
-  .tech-marquee-wrapper:hover .tech-marquee-track,
-  .tech-marquee-wrapper:focus-within .tech-marquee-track {
-    animation-play-state: paused;
   }
 
   .tech-marquee-list {

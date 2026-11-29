@@ -6,7 +6,7 @@
   const INTERACTIVE =
     "a[href], button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .timeline-card, .certificate-card";
   const NATIVE_CURSOR =
-    "select, option, iframe, embed, video, .certificate-preview__frame, .certificate-preview__viewport";
+    "select, option, iframe, embed, video, dialog[open], .certificate-preview__frame, .certificate-preview__viewport";
   const POINTER_KEY = "portfolio-pointer";
 
   type Point = { x: number; y: number };
@@ -38,14 +38,20 @@
       const native =
         Boolean(document.fullscreenElement) ||
         Boolean(hit?.closest(NATIVE_CURSOR));
-      // Saved coordinates can restore the hover state before the browser knows
-      // where to apply CSS cursor rules in this document.
-      const custom =
-        hit !== null && !native && (hasMouseInput || hit.matches(":hover"));
-      root.classList.toggle("has-custom-cursor", custom);
+      // A fresh native document can report cursor:none before the OS applies
+      // it. In-document Astro navigation retains the actual pointer state.
+      root.classList.toggle(
+        "has-custom-cursor",
+        hit !== null && !native && (hasMouseInput || hit.matches(":hover")),
+      );
+      const interactive = hit?.closest(INTERACTIVE);
       cursor.classList.toggle(
         "hover",
-        !native && Boolean(hit?.closest(INTERACTIVE)),
+        !native &&
+          Boolean(
+            interactive &&
+            !interactive.matches(":disabled, [aria-disabled='true']"),
+          ),
       );
     }
 
@@ -139,13 +145,32 @@
 
     const navigation = performance.getEntriesByType("navigation")[0] as
       PerformanceNavigationTiming | undefined;
-    const observer = new MutationObserver(queueHover);
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ["disabled", "hidden", "href", "open", "role"],
+    const observer = new MutationObserver((records) => {
+      // Cursor transforms and styling changes do not change the hit target.
+      if (records.some(({ target }) => !cursor.contains(target))) queueHover();
     });
+    function observePage() {
+      observer.disconnect();
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: [
+          "aria-disabled",
+          "class",
+          "disabled",
+          "hidden",
+          "href",
+          "inert",
+          "open",
+          "role",
+          "style",
+        ],
+      });
+      cancelAnimationFrame(hoverFrame);
+      syncHover();
+    }
+    observePage();
 
     if (
       document.referrer.startsWith(location.origin + "/") ||
@@ -207,7 +232,6 @@
     window.addEventListener(
       "blur",
       () => {
-        hasMouseInput = false;
         release();
         queueHover();
       },
@@ -221,9 +245,20 @@
       passive: true,
     });
     document.addEventListener("visibilitychange", queueHover, { signal });
+    document.addEventListener(
+      "astro:before-swap",
+      ({ viewTransition }) => {
+        // A transition snapshot can still cover the destination at page-load.
+        void viewTransition.finished.then(queueHover, queueHover);
+      },
+      { signal },
+    );
+    document.addEventListener("astro:after-swap", observePage, { signal });
+    document.addEventListener("astro:page-load", queueHover, { signal });
     document.addEventListener("fullscreenchange", queueHover, { signal });
     document.addEventListener("load", queueHover, { signal, capture: true });
     document.addEventListener("transitionend", queueHover, { signal });
+    document.addEventListener("animationend", queueHover, { signal });
     window.addEventListener("portfolio-hide-cursor", queueHover, { signal });
     window.addEventListener("portfolio-show-cursor", queueHover, { signal });
     mouse.addEventListener("change", clearPoint, { signal });

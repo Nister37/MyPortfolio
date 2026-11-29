@@ -589,123 +589,136 @@ function isActive(href: string) {
 </style>
 
 <script>
-  const toggle = document.getElementById("island-mobile-toggle");
-  const menu = document.getElementById("island-mobile-menu");
-  const openIcon = document.getElementById("island-toggle-open-icon");
-  const closeIcon = document.getElementById("island-toggle-close-icon");
-  const header = document.querySelector(".island-header") as HTMLElement | null;
+  import { onPortfolioPage } from "../../scripts/portfolio-page";
+  onPortfolioPage((signal) => {
+    const toggle = document.getElementById("island-mobile-toggle");
+    const menu = document.getElementById("island-mobile-menu");
+    const openIcon = document.getElementById("island-toggle-open-icon");
+    const closeIcon = document.getElementById("island-toggle-close-icon");
+    const header = document.querySelector(
+      ".island-header",
+    ) as HTMLElement | null;
 
-  let isMenuOpen = false;
-  let isClosing = false;
+    let isMenuOpen = false;
+    let isClosing = false;
 
-  function setOpen(isOpen: boolean) {
-    if (!menu || !toggle) return;
-    if (isClosing && isOpen) return;
+    function setOpen(isOpen: boolean) {
+      if (!menu || !toggle) return;
+      if (isClosing && isOpen) return;
 
-    toggle.setAttribute("aria-expanded", String(isOpen));
-    isMenuOpen = isOpen;
+      toggle.setAttribute("aria-expanded", String(isOpen));
+      isMenuOpen = isOpen;
 
-    if (isOpen) {
-      isClosing = false;
-      menu.classList.remove("hidden");
-      menu.classList.remove("is-closing");
-      menu.classList.add("flex");
-      menu.classList.add("is-opening");
-      openIcon?.classList.add("hidden");
-      closeIcon?.classList.remove("hidden");
-    } else {
-      if (menu.classList.contains("hidden")) return;
-      isClosing = true;
-      menu.classList.remove("is-opening");
-      menu.classList.add("is-closing");
-      openIcon?.classList.remove("hidden");
-      closeIcon?.classList.add("hidden");
-
-      const onClosed = () => {
-        menu.classList.remove("is-closing");
-        menu.classList.remove("flex");
-        menu.classList.add("hidden");
+      if (isOpen) {
         isClosing = false;
-      };
-
-      menu.addEventListener("animationend", onClosed, { once: true });
-      setTimeout(() => {
-        if (isClosing) onClosed();
-      }, 240);
-    }
-  }
-
-  if (toggle && menu) {
-    toggle.addEventListener("click", () => {
-      setOpen(!isMenuOpen);
-    });
-
-    document.addEventListener("click", (e) => {
-      if (
-        isMenuOpen &&
-        !toggle.contains(e.target as Node) &&
-        !menu.contains(e.target as Node)
-      ) {
-        setOpen(false);
-      }
-    });
-
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && isMenuOpen) {
-        setOpen(false);
-        toggle.focus({ preventScroll: true });
-      }
-    });
-
-    menu.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => setOpen(false));
-    });
-  }
-
-  // Smart slide in / slide out animation on scroll (active on desktop, reliable on mobile)
-  if (header) {
-    let lastScrollY = window.scrollY;
-    let ticking = false;
-    const SCROLL_THRESHOLD = 8;
-    const TOP_OFFSET = 45;
-
-    function onScroll() {
-      const currentScrollY = window.scrollY;
-      const delta = currentScrollY - lastScrollY;
-      const isMobile = window.innerWidth < 768;
-
-      if (currentScrollY <= TOP_OFFSET) {
-        header?.classList.remove("is-hidden");
-        header?.classList.remove("is-scrolled");
+        menu.classList.remove("hidden");
+        menu.classList.remove("is-closing");
+        menu.classList.add("flex");
+        menu.classList.add("is-opening");
+        openIcon?.classList.add("hidden");
+        closeIcon?.classList.remove("hidden");
       } else {
-        header?.classList.add("is-scrolled");
+        if (menu.classList.contains("hidden")) return;
+        isClosing = true;
+        menu.classList.remove("is-opening");
+        menu.classList.add("is-closing");
+        openIcon?.classList.remove("hidden");
+        closeIcon?.classList.add("hidden");
 
-        // On mobile, keep navbar accessible so menu is always usable anywhere on page!
-        if (!isMobile && !isMenuOpen) {
-          if (delta > SCROLL_THRESHOLD) {
-            header?.classList.add("is-hidden");
-          } else if (delta < -SCROLL_THRESHOLD) {
+        const onClosed = () => {
+          menu.classList.remove("is-closing");
+          menu.classList.remove("flex");
+          menu.classList.add("hidden");
+          isClosing = false;
+        };
+
+        menu.addEventListener("animationend", onClosed, { once: true });
+        setTimeout(() => {
+          if (isClosing) onClosed();
+        }, 240);
+      }
+    }
+
+    if (toggle && menu) {
+      toggle.addEventListener("click", () => {
+        setOpen(!isMenuOpen);
+      });
+
+      document.addEventListener(
+        "click",
+        (e) => {
+          if (
+            isMenuOpen &&
+            !toggle.contains(e.target as Node) &&
+            !menu.contains(e.target as Node)
+          ) {
+            setOpen(false);
+          }
+        },
+        { signal },
+      );
+
+      document.addEventListener(
+        "keydown",
+        (e) => {
+          if (e.key === "Escape" && isMenuOpen) {
+            setOpen(false);
+            toggle.focus({ preventScroll: true });
+          }
+        },
+        { signal },
+      );
+
+      menu.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => setOpen(false));
+      });
+    }
+
+    // Smart slide in / slide out animation on scroll (active on desktop, reliable on mobile)
+    if (header) {
+      let lastScrollY = window.scrollY;
+      let ticking = false;
+      const SCROLL_THRESHOLD = 8;
+      const TOP_OFFSET = 45;
+
+      function onScroll() {
+        const currentScrollY = window.scrollY;
+        const delta = currentScrollY - lastScrollY;
+        const isMobile = window.innerWidth < 768;
+
+        if (currentScrollY <= TOP_OFFSET) {
+          header?.classList.remove("is-hidden");
+          header?.classList.remove("is-scrolled");
+        } else {
+          header?.classList.add("is-scrolled");
+
+          // On mobile, keep navbar accessible so menu is always usable anywhere on page!
+          if (!isMobile && !isMenuOpen) {
+            if (delta > SCROLL_THRESHOLD) {
+              header?.classList.add("is-hidden");
+            } else if (delta < -SCROLL_THRESHOLD) {
+              header?.classList.remove("is-hidden");
+            }
+          } else {
+            // On mobile or when menu is open, ensure navbar stays visible
             header?.classList.remove("is-hidden");
           }
-        } else {
-          // On mobile or when menu is open, ensure navbar stays visible
-          header?.classList.remove("is-hidden");
         }
+
+        lastScrollY = Math.max(0, currentScrollY);
+        ticking = false;
       }
 
-      lastScrollY = Math.max(0, currentScrollY);
-      ticking = false;
+      window.addEventListener(
+        "scroll",
+        () => {
+          if (!ticking) {
+            window.requestAnimationFrame(onScroll);
+            ticking = true;
+          }
+        },
+        { passive: true, signal },
+      );
     }
-
-    window.addEventListener(
-      "scroll",
-      () => {
-        if (!ticking) {
-          window.requestAnimationFrame(onScroll);
-          ticking = true;
-        }
-      },
-      { passive: true },
-    );
-  }
+  });
 </script>

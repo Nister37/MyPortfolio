@@ -7,19 +7,42 @@ let active:
       background: HTMLElement | null;
       previousInert: boolean;
       previousOverflow: string;
+      closing?: boolean;
     }
   | undefined;
 
-function closeDialog() {
-  if (!active) return;
+async function closeDialog(immediately = false) {
+  if (!active || (active.closing && !immediately)) return;
+  const current = active;
   const { dialog, trigger, background, previousInert, previousOverflow } =
-    active;
+    current;
+  if (!immediately && dialog.classList.contains("site-dialog--reverse-exit")) {
+    const transitions = dialog
+      .getAnimations({ subtree: true })
+      .filter(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          (animation.animationName === "dialog-fade-in" ||
+            animation.animationName === "dialog-panel-in"),
+      );
+    if (transitions.length) {
+      current.closing = true;
+      for (const animation of transitions) animation.reverse();
+      await Promise.allSettled(
+        transitions.map((animation) => animation.finished),
+      );
+    }
+  }
+  if (active !== current) return;
   active = undefined;
   dialog.hidden = true;
   if (background) background.inert = previousInert;
   document.body.style.overflow = previousOverflow;
-  trigger.focus({ preventScroll: true });
+  if (!immediately && trigger.isConnected)
+    trigger.focus({ preventScroll: true });
 }
+
+document.addEventListener("astro:before-swap", () => void closeDialog(true));
 
 export function openDialog(dialog: HTMLElement, trigger: HTMLButtonElement) {
   if (active) return false;
@@ -42,7 +65,7 @@ export function openDialog(dialog: HTMLElement, trigger: HTMLButtonElement) {
 document.addEventListener("click", (event) => {
   if (!(event.target instanceof Element)) return;
   const close = event.target.closest("[data-dialog-close]");
-  if (close && active?.dialog.contains(close)) closeDialog();
+  if (close && active?.dialog.contains(close)) void closeDialog();
 });
 
 document.addEventListener(
@@ -52,7 +75,7 @@ document.addEventListener(
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      closeDialog();
+      void closeDialog();
       return;
     }
     if (event.key !== "Tab") return;

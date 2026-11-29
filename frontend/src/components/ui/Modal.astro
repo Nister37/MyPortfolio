@@ -6,15 +6,16 @@ interface Props {
   title: string;
   closeLabel: string;
   description?: string;
+  reverseExit?: boolean;
 }
 
-const { id, title, closeLabel, description } = Astro.props;
+const { id, title, closeLabel, description, reverseExit = false } = Astro.props;
 ---
 
 <!-- Keep the dialog below the custom cursor's stacking layer. -->
 <div
   {id}
-  class="site-dialog"
+  class:list={["site-dialog", reverseExit && "site-dialog--reverse-exit"]}
   role="dialog"
   aria-modal="true"
   aria-labelledby={`${id}-title`}

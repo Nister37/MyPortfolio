@@ -20,9 +20,15 @@ function applyTheme(theme: string, persist = false) {
 const saved = localStorage.getItem(STORAGE_KEY);
 applyTheme(saved === LIGHT ? LIGHT : DARK);
 
-document.querySelectorAll<HTMLButtonElement>(".theme-toggle").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    const current = document.documentElement.getAttribute("data-theme");
-    applyTheme(current === DARK ? LIGHT : DARK, true);
-  });
+document.addEventListener("astro:page-load", () => {
+  applyTheme(document.documentElement.dataset.theme === LIGHT ? LIGHT : DARK);
+});
+document.addEventListener("click", (event) => {
+  if (
+    !(event.target instanceof Element) ||
+    !event.target.closest(".theme-toggle")
+  )
+    return;
+  const current = document.documentElement.getAttribute("data-theme");
+  applyTheme(current === DARK ? LIGHT : DARK, true);
 });

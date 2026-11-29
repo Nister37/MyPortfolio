@@ -108,6 +108,24 @@ test.describe("real portfolio demo recordings", () => {
         });
     });
   }
+
+  for (const slug of ["catsos", "packplay"]) {
+    test(`omits the walkthrough and its layout on both ${slug} routes`, async ({
+      page,
+    }) => {
+      for (const prefix of ["", "/pl"]) {
+        const response = await page.goto(`${prefix}/projects/${slug}/`);
+        expect(response?.status()).toBe(200);
+        await expect(page.locator("[data-demo-video-section]")).toHaveCount(0);
+        await expect(page.locator("video")).toHaveCount(0);
+        await expect(
+          page.getByRole("heading", {
+            name: /^(Project Walkthrough|Prezentacja projektu)$/,
+          }),
+        ).toHaveCount(0);
+      }
+    });
+  }
 });
 
 async function installUmamiSpy(page: Page, storageKey = "demo-video-events") {

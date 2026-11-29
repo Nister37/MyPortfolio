@@ -9,6 +9,7 @@ import CustomCursor from "../components/ui/CustomCursor.svelte";
 import ScrollProgress from "../components/ui/ScrollProgress.astro";
 import SitePreloader from "../components/ui/SitePreloader.astro";
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { ClientRouter } from "astro:transitions";
 import { layoutCopy, siteMetadata } from "../data/site-copy";
 import { base } from "../lib/url";
 
@@ -70,12 +71,13 @@ const websiteSchema = {
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={lang} transition:animate="none">
   <head>
     <meta charset="UTF-8" />
     <meta name="description" content={description} />
     <meta name="author" content={siteMetadata.name} />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <ClientRouter fallback="swap" />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="alternate" hreflang="en" href={enUrl} />
     <link rel="alternate" hreflang="pl" href={plUrl} />
@@ -191,11 +193,17 @@ const websiteSchema = {
     </div>
     <CvDialog {lang} />
     <RepositoryDialog {lang} />
-    <CustomCursor client:load />
+    <CustomCursor client:load transition:persist="portfolio-cursor" />
     <script>
       import "../scripts/link-analytics";
       import "../scripts/details-animations";
       import "../scripts/reveal";
+      document.addEventListener("astro:before-swap", ({ newDocument }) => {
+        // The loader is for a fresh visit. Internal pages arrive already rendered.
+        newDocument.getElementById("site-preloader")?.remove();
+        const theme = document.documentElement.dataset.theme;
+        if (theme) newDocument.documentElement.dataset.theme = theme;
+      });
     </script>
   </body>
 </html>

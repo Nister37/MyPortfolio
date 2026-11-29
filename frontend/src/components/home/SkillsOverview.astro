@@ -1,5 +1,7 @@
 ---
 import Section from "../layout/Section.astro";
+import SkillMeter from "./SkillMeter.astro";
+import SkillEntry from "./SkillEntry.astro";
 import { skillCategories } from "../../data/skills";
 import type { SkillLevel } from "../../data/skills";
 import { homeCopy } from "../../data/site-copy";
@@ -42,22 +44,7 @@ function categoryName(category: string) {
       {
         levels.map((level) => (
           <div class="skill-level-legend__item">
-            <span
-              class="skill-meter"
-              data-level={level}
-              role="img"
-              aria-label={meterLabel(level)}
-            >
-              {levels.map((bar) => (
-                <span
-                  class:list={[
-                    "skill-meter__bar",
-                    bar <= level && "skill-meter__bar--active",
-                  ]}
-                  aria-hidden="true"
-                />
-              ))}
-            </span>
+            <SkillMeter {level} label={meterLabel(level)} />
             <span>{copy.levelLabels[level - 1]}</span>
           </div>
         ))
@@ -85,33 +72,32 @@ function categoryName(category: string) {
               </svg>
               <span class="font-semibold">{categoryName(category)}</span>
               <span class="text-base-content/45 ml-auto text-xs">
-                {skills.length} {copy.technologies}
+                {skills.length +
+                  skills.reduce(
+                    (count, skill) => count + (skill.children?.length ?? 0),
+                    0,
+                  )}{" "}
+                {copy.technologies}
               </span>
             </summary>
 
             <div class="skill-row__content">
-              <ul class="grid gap-2 pb-5 pl-8 sm:grid-cols-2 lg:grid-cols-3">
-                {skills.map(({ name, level }) => (
-                  <li class="skill-entry bg-base-200/60 min-w-0 rounded-md px-3 py-2.5">
-                    <span class="truncate text-sm font-medium">{name}</span>
-                    <span
-                      class="skill-meter"
-                      data-level={level}
-                      role="img"
-                      aria-label={`${name}, ${meterLabel(level)}`}
-                      title={meterLabel(level)}
-                    >
-                      {levels.map((bar) => (
-                        <span
-                          class:list={[
-                            "skill-meter__bar",
-                            bar <= level && "skill-meter__bar--active",
-                          ]}
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </span>
-                  </li>
+              <ul
+                class:list={[
+                  "grid gap-2 pb-5 pl-8 sm:grid-cols-2 lg:grid-cols-3",
+                  (category === "Backend" || category === "Frontend") &&
+                    "items-start",
+                ]}
+              >
+                {skills.map((skill, skillIndex) => (
+                  <SkillEntry
+                    {skill}
+                    childrenId={`skill-${index}-${skillIndex}-children`}
+                    hierarchical={
+                      category === "Backend" || category === "Frontend"
+                    }
+                    {meterLabel}
+                  />
                 ))}
               </ul>
             </div>
@@ -122,109 +108,130 @@ function categoryName(category: string) {
   </div>
 
   <script>
-    const skillRows = Array.from(
-      document.querySelectorAll<HTMLDetailsElement>(".skill-row"),
-    );
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
-    const animatingRows = new WeakSet<HTMLDetailsElement>();
+    import { onPortfolioPage } from "../../scripts/portfolio-page";
+    onPortfolioPage(() => {
+      const skillRows = Array.from(
+        document.querySelectorAll<HTMLDetailsElement>(".skill-row"),
+      );
+      const reducedMotion = window.matchMedia(
+        "(prefers-reduced-motion: reduce)",
+      ).matches;
+      const animatingRows = new WeakSet<HTMLDetailsElement>();
 
-    async function closeSkillRow(row: HTMLDetailsElement) {
-      if (!row.open || animatingRows.has(row)) return;
-
-      const summary = row.querySelector<HTMLElement>("summary");
-      const content = row.querySelector<HTMLElement>(".skill-row__content");
-      if (!summary || !content || reducedMotion) {
-        row.open = false;
-        return;
+      for (const button of document.querySelectorAll<HTMLButtonElement>(
+        "[data-skill-toggle]",
+      )) {
+        const content = document.getElementById(
+          button.getAttribute("aria-controls") ?? "",
+        );
+        if (!content) continue;
+        button.addEventListener("click", () => {
+          const expanded = button.getAttribute("aria-expanded") !== "true";
+          button.setAttribute("aria-expanded", String(expanded));
+          content.toggleAttribute("data-expanded", expanded);
+          content.inert = !expanded;
+          content.setAttribute("aria-hidden", String(!expanded));
+        });
       }
 
-      animatingRows.add(row);
-      await content.animate(
-        [
-          { opacity: 1, transform: "translateY(0)" },
-          { opacity: 0, transform: "translateY(-0.3rem)" },
-        ],
-        { duration: 100, easing: "ease-in", fill: "forwards" },
-      ).finished;
+      async function closeSkillRow(row: HTMLDetailsElement) {
+        if (!row.open || animatingRows.has(row)) return;
 
-      const startHeight = row.offsetHeight;
-      const endHeight = summary.offsetHeight;
-      row.style.overflow = "clip";
-
-      await row.animate(
-        [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
-        {
-          duration: 180,
-          easing: "cubic-bezier(0.4, 0, 1, 1)",
-        },
-      ).finished;
-
-      row.open = false;
-      row.style.overflow = "";
-      content.getAnimations().forEach((animation) => animation.cancel());
-      animatingRows.delete(row);
-    }
-
-    async function openSkillRow(row: HTMLDetailsElement) {
-      if (row.open || animatingRows.has(row)) return;
-
-      const summary = row.querySelector<HTMLElement>("summary");
-      const content = row.querySelector<HTMLElement>(".skill-row__content");
-      if (!summary || !content || reducedMotion) {
-        row.open = true;
-        return;
-      }
-
-      animatingRows.add(row);
-      row.open = true;
-      content.style.opacity = "0";
-
-      const startHeight = summary.offsetHeight;
-      const endHeight = row.offsetHeight;
-      row.style.overflow = "clip";
-
-      await row.animate(
-        [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
-        {
-          duration: 220,
-          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-        },
-      ).finished;
-
-      row.style.overflow = "";
-      content.style.opacity = "";
-      await content.animate(
-        [
-          { opacity: 0, transform: "translateY(-0.35rem)" },
-          { opacity: 1, transform: "translateY(0)" },
-        ],
-        {
-          duration: 130,
-          easing: "ease-out",
-        },
-      ).finished;
-      animatingRows.delete(row);
-    }
-
-    skillRows.forEach((row) => {
-      row.querySelector("summary")?.addEventListener("click", async (event) => {
-        event.preventDefault();
-        event.stopPropagation();
-        if (animatingRows.has(row)) return;
-
-        if (row.open) {
-          await closeSkillRow(row);
+        const summary = row.querySelector<HTMLElement>("summary");
+        const content = row.querySelector<HTMLElement>(".skill-row__content");
+        if (!summary || !content || reducedMotion) {
+          row.open = false;
           return;
         }
 
-        await Promise.all(
-          skillRows
-            .filter((other) => other !== row && other.open)
-            .map(closeSkillRow),
-        );
-        await openSkillRow(row);
+        animatingRows.add(row);
+        await content.animate(
+          [
+            { opacity: 1, transform: "translateY(0)" },
+            { opacity: 0, transform: "translateY(-0.3rem)" },
+          ],
+          { duration: 100, easing: "ease-in", fill: "forwards" },
+        ).finished;
+
+        const startHeight = row.offsetHeight;
+        const endHeight = summary.offsetHeight;
+        row.style.overflow = "clip";
+
+        await row.animate(
+          [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+          {
+            duration: 180,
+            easing: "cubic-bezier(0.4, 0, 1, 1)",
+          },
+        ).finished;
+
+        row.open = false;
+        row.style.overflow = "";
+        content.getAnimations().forEach((animation) => animation.cancel());
+        animatingRows.delete(row);
+      }
+
+      async function openSkillRow(row: HTMLDetailsElement) {
+        if (row.open || animatingRows.has(row)) return;
+
+        const summary = row.querySelector<HTMLElement>("summary");
+        const content = row.querySelector<HTMLElement>(".skill-row__content");
+        if (!summary || !content || reducedMotion) {
+          row.open = true;
+          return;
+        }
+
+        animatingRows.add(row);
+        row.open = true;
+        content.style.opacity = "0";
+
+        const startHeight = summary.offsetHeight;
+        const endHeight = row.offsetHeight;
+        row.style.overflow = "clip";
+
+        await row.animate(
+          [{ height: `${startHeight}px` }, { height: `${endHeight}px` }],
+          {
+            duration: 220,
+            easing: "cubic-bezier(0.16, 1, 0.3, 1)",
+          },
+        ).finished;
+
+        row.style.overflow = "";
+        content.style.opacity = "";
+        await content.animate(
+          [
+            { opacity: 0, transform: "translateY(-0.35rem)" },
+            { opacity: 1, transform: "translateY(0)" },
+          ],
+          {
+            duration: 130,
+            easing: "ease-out",
+          },
+        ).finished;
+        animatingRows.delete(row);
+      }
+
+      skillRows.forEach((row) => {
+        row
+          .querySelector("summary")
+          ?.addEventListener("click", async (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (animatingRows.has(row)) return;
+
+            if (row.open) {
+              await closeSkillRow(row);
+              return;
+            }
+
+            await Promise.all(
+              skillRows
+                .filter((other) => other !== row && other.open)
+                .map(closeSkillRow),
+            );
+            await openSkillRow(row);
+          });
       });
     });
   </script>

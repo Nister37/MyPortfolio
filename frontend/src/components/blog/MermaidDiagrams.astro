@@ -1,3 +1,169 @@
+---
+import type { Lang } from "../../data/site-copy";
+
+interface Props {
+  lang?: Lang;
+  expandable?: boolean;
+}
+
+const { lang = "en", expandable = false } = Astro.props;
+const copy =
+  lang === "pl"
+    ? {
+        title: "Diagram architektury",
+        expand: "Powiększ diagram",
+        enlarge: "Powiększ",
+        shrink: "Pomniejsz",
+        fit: "Dopasuj do ekranu",
+        reset: "Wyzeruj powiększenie",
+        close: "Zamknij diagram",
+        viewport: "Diagram. Użyj klawiszy strzałek, aby przesunąć.",
+      }
+    : {
+        title: "Architecture diagram",
+        expand: "Expand diagram",
+        enlarge: "Zoom in",
+        shrink: "Zoom out",
+        fit: "Fit to screen",
+        reset: "Reset zoom",
+        close: "Close diagram",
+        viewport: "Diagram. Use the arrow keys to pan.",
+      };
+---
+
+{
+  expandable && (
+    <>
+      <template data-mermaid-expand-template>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm mobile-touch-target mb-2"
+          data-mermaid-expand
+        >
+          {copy.expand}
+        </button>
+      </template>
+
+      <dialog
+        class="mermaid-viewer bg-base-100 text-base-content"
+        data-mermaid-viewer
+        aria-labelledby="mermaid-viewer-title"
+      >
+        <div
+          class="mermaid-viewer__content bg-base-100 text-base-content"
+          data-diagram-fullscreen
+        >
+          <header class="border-base-300 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
+            <h2 id="mermaid-viewer-title" class="font-semibold">
+              {copy.title}
+            </h2>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-outline btn-sm mobile-touch-target"
+                data-diagram-zoom-out
+              >
+                {copy.shrink}
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm mobile-touch-target"
+                data-diagram-zoom-in
+              >
+                {copy.enlarge}
+              </button>
+              <button
+                type="button"
+                class="btn btn-outline btn-sm mobile-touch-target"
+                data-diagram-fit
+              >
+                {copy.fit}
+              </button>
+              <button
+                type="button"
+                class="btn btn-ghost btn-sm mobile-touch-target"
+                data-diagram-reset
+              >
+                {copy.reset}
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary btn-sm mobile-touch-target"
+                data-diagram-close
+              >
+                {copy.close}
+              </button>
+            </div>
+          </header>
+          <div
+            class="mermaid-viewer__viewport bg-base-200"
+            data-diagram-viewport
+            tabindex="0"
+            role="region"
+            aria-label={copy.viewport}
+          >
+            <div class="mermaid-viewer__surface" data-diagram-surface />
+          </div>
+        </div>
+      </dialog>
+    </>
+  )
+}
+
+<style>
+  .mermaid-viewer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .mermaid-viewer__content {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: 100%;
+    height: 100%;
+  }
+
+  .mermaid-viewer__content header {
+    touch-action: manipulation;
+  }
+
+  .mermaid-viewer::backdrop {
+    background: rgb(0 0 0 / 0.7);
+  }
+
+  .mermaid-viewer__viewport {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .mermaid-viewer__viewport[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .mermaid-viewer__surface {
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+  }
+
+  .mermaid-viewer__surface > :global(svg) {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+  }
+</style>
+
 <script>
   import "../../scripts/mermaid-diagrams";
 </script>

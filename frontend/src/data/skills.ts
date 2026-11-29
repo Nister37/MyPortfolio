@@ -2,7 +2,8 @@ export type SkillLevel = 1 | 2 | 3 | 4 | 5;
 
 export type Skill = {
   name: string;
-  level: SkillLevel;
+  level?: SkillLevel;
+  children?: Skill[];
 };
 
 export type SkillCategory = {
@@ -18,19 +19,43 @@ export const skillCategories: SkillCategory[] = [
   {
     category: "Backend",
     skills: [
-      { name: "Java", level: 5 },
-      { name: "Spring Boot", level: 5 },
+      {
+        name: "Java",
+        level: 5,
+        children: [
+          { name: "Spring Boot", level: 5 },
+          { name: "Spring Security" },
+          { name: "Spring Modulith" },
+          { name: "JPA", level: 4 },
+          { name: "Hibernate" },
+          { name: "JDBC", level: 3 },
+          { name: "JUnit 5" },
+          { name: "Mockito" },
+          { name: "Maven", level: 4 },
+          { name: "Gradle", level: 4 },
+        ],
+      },
+      {
+        name: "Python",
+        level: 5,
+        children: [
+          { name: "Django", level: 1 },
+          { name: "Django REST Framework" },
+          { name: "FastAPI" },
+        ],
+      },
+      {
+        name: "Node.js",
+        children: [
+          { name: "NestJS", level: 2 },
+          { name: "Strapi", level: 2 },
+          { name: "Prisma" },
+        ],
+      },
       { name: "REST API", level: 5 },
-      { name: "JPA", level: 4 },
-      { name: "JDBC", level: 3 },
-      { name: "Maven", level: 4 },
-      { name: "Gradle", level: 4 },
       { name: "OpenAPI", level: 3 },
       { name: "C#", level: 2 },
       { name: "C++", level: 2 },
-      { name: "NestJS", level: 2 },
-      { name: "Django", level: 1 },
-      { name: "Strapi", level: 2 },
     ],
   },
   {
@@ -60,15 +85,37 @@ export const skillCategories: SkillCategory[] = [
     category: "Frontend",
     skills: [
       { name: "HTML", level: 4 },
-      { name: "CSS", level: 4 },
+      {
+        name: "CSS",
+        level: 4,
+        children: [
+          { name: "Tailwind CSS" },
+          { name: "DaisyUI" },
+          { name: "Bootstrap", level: 3 },
+          { name: "Sass" },
+        ],
+      },
       { name: "JavaScript", level: 4 },
       { name: "TypeScript", level: 4 },
-      { name: "Bootstrap", level: 3 },
+      {
+        name: "React",
+        level: 2,
+        children: [
+          { name: "React Router" },
+          { name: "TanStack Query" },
+          { name: "React Hook Form" },
+          { name: "Material UI" },
+          { name: "Redux Toolkit" },
+          { name: "Zustand" },
+        ],
+      },
       { name: "Astro", level: 3 },
       { name: "Svelte", level: 3 },
-      { name: "React", level: 2 },
       { name: "Vue", level: 2 },
       { name: "Angular", level: 1 },
+      { name: "Vite" },
+      { name: "Zod" },
+      { name: "Playwright" },
       { name: "Cypress", level: 2 },
     ],
   },

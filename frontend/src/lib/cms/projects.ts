@@ -12,6 +12,8 @@ import {
 } from "../repository-links";
 import { strapiBlocksToHtml } from "./strapi-blocks-to-html";
 
+export type DevelopmentStatus = "completed" | "in-progress";
+
 export type Project = {
   documentId?: string;
   locale?: Lang;
@@ -34,6 +36,7 @@ export type Project = {
   liveUrl?: string;
   coverImageUrl?: string;
   featured?: boolean;
+  developmentStatus?: DevelopmentStatus;
   order?: number;
 };
 
@@ -61,6 +64,7 @@ type StrapiProjectItem = {
   liveUrl?: string;
   coverImageUrl?: string;
   featured?: boolean;
+  developmentStatus?: unknown;
   order?: number;
 };
 
@@ -109,6 +113,11 @@ function mapProject(item: StrapiProjectItem, locale: Lang): Project {
     liveUrl: resolveExternalUrl(item.liveUrl),
     coverImageUrl: item.coverImageUrl,
     featured: item.featured,
+    developmentStatus:
+      item.developmentStatus === "in-progress" ||
+      item.developmentStatus === "completed"
+        ? item.developmentStatus
+        : undefined,
     order: item.order,
   };
 }

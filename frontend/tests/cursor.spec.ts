@@ -8,6 +8,17 @@ declare global {
 
 const point = { x: 120, y: 420 };
 
+async function navigate(page: Page, path: string) {
+  await page.evaluate((href) => {
+    const link = document.createElement("a");
+    link.href = href;
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }, path);
+  await expect(page).toHaveURL(path);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.route("**/umami-production-59f2.up.railway.app/**", (route) =>
     route.abort(),
@@ -17,10 +28,14 @@ test.beforeEach(async ({ page }) => {
 async function inspectCursor(
   page: Page,
   state: "default" | "hover" | "native",
-  tracked = false,
 ) {
   const cursor = page.locator(".cursor");
   await page.waitForFunction(() => window.__portfolioCursorReady);
+  const target = page.locator("#cursor-test-target");
+  await expect(target).toHaveAttribute(
+    "data-route",
+    new URL(page.url()).pathname,
+  );
   await expect(cursor).toHaveCSS("pointer-events", "none");
   await expect(cursor).toHaveCSS(
     "transform",
@@ -28,17 +43,12 @@ async function inspectCursor(
   );
   if (state === "hover") await expect(cursor).toHaveClass(/\bhover\b/);
   else await expect(cursor).not.toHaveClass(/\bhover\b/);
-  expect(
-    await page.evaluate(
-      ({ x, y }) => document.elementFromPoint(x, y)?.id,
-      point,
-    ),
-  ).toBe("cursor-test-target");
-  const target = page.locator("#cursor-test-target");
-  const custom =
-    state !== "native" &&
-    (tracked ||
-      (await target.evaluate((element) => element.matches(":hover"))));
+  await expect
+    .poll(() =>
+      page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.id, point),
+    )
+    .toBe("cursor-test-target");
+  const custom = state !== "native";
   await expect(cursor).toHaveCSS("visibility", custom ? "visible" : "hidden");
   if (custom) {
     await expect(cursor).toHaveCSS("opacity", "1");
@@ -56,7 +66,7 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
   await page.addInitScript(({ x, y }) => {
     window.testPointerMoves = 0;
     window.addEventListener("pointermove", () => window.testPointerMoves++);
-    document.addEventListener("DOMContentLoaded", () => {
+    const placeTarget = () => {
       const path = location.pathname;
       const target = document.createElement(
         path === "/"
@@ -68,23 +78,30 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
               : "div",
       );
       target.id = "cursor-test-target";
+      target.dataset.route = path;
       if (target instanceof HTMLAnchorElement) target.href = "/projects/";
       if (target instanceof HTMLSelectElement)
         target.append(new Option("Native cursor"));
       else target.textContent = "Cursor test target";
       target.style.cssText = `position:fixed;z-index:999999;top:${y - 15}px;left:${x - 15}px;width:160px;height:40px;`;
       document.body.append(target);
-    });
+    };
+    document.addEventListener("DOMContentLoaded", placeTarget);
+    document.addEventListener("astro:after-swap", placeTarget);
   }, point);
 
   await page.goto("/");
   await expect(page.locator("#site-preloader")).toHaveCount(0);
   await page.waitForFunction(() => window.__portfolioCursorReady);
   await page.mouse.move(point.x, point.y);
-  await inspectCursor(page, "hover", true);
+  await inspectCursor(page, "hover");
   const hoverFill = await page
     .locator(".cursor-path")
     .evaluate((node) => getComputedStyle(node).fill);
+  const documentStart = await page.evaluate(() => {
+    window.testPointerMoves = 0;
+    return performance.timeOrigin;
+  });
 
   await page.mouse.down();
   await page.mouse.up();
@@ -93,8 +110,7 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
   expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
   await expect(page.locator(".cursor-path")).not.toHaveCSS("fill", hoverFill);
 
-  await page.evaluate(() => location.assign("/blog/"));
-  await expect(page).toHaveURL("/blog/");
+  await navigate(page, "/blog/");
   await inspectCursor(page, "hover");
   await expect(page.locator(".cursor-path")).toHaveCSS("fill", hoverFill);
   expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
@@ -106,8 +122,7 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
   await expect(page).toHaveURL("/blog/");
   await inspectCursor(page, "hover");
 
-  await page.evaluate(() => location.assign("/"));
-  await expect(page).toHaveURL("/");
+  await navigate(page, "/");
   await expect(page.locator("#site-preloader")).toHaveCount(0);
   await inspectCursor(page, "hover");
   expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
@@ -127,28 +142,30 @@ test("re-evaluates the stationary hotspot across mouse, keyboard, programmatic, 
 
   await page.goBack();
   await inspectCursor(page, "hover");
-  await page.evaluate(() => location.assign("/pl/"));
-  await expect(page).toHaveURL("/pl/");
+  await navigate(page, "/pl/");
   await expect(page.locator("#site-preloader")).toHaveCount(0);
   await inspectCursor(page, "native");
   expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
 
-  await page.evaluate(() => location.assign("/"));
-  await expect(page).toHaveURL("/");
+  await navigate(page, "/");
   await expect(page.locator("#site-preloader")).toHaveCount(0);
   await inspectCursor(page, "hover");
   expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
   expect(errors).toEqual([]);
 });
 
-test("keeps one visible cursor when navigation restores a point before native hover", async ({
+test("native document loads keep a single system cursor until the browser knows hover", async ({
   page,
 }) => {
+  await page.addInitScript(() => {
+    window.testPointerMoves = 0;
+    window.addEventListener("pointermove", () => window.testPointerMoves++);
+  });
   await page.goto("/projects/");
-  // A fresh document has saved coordinates, with no mouse input at all.
-  await page.addInitScript((savedPoint) => {
-    sessionStorage.setItem("portfolio-pointer", JSON.stringify(savedPoint));
-  }, point);
+  await page.waitForFunction(() => window.__portfolioCursorReady);
+  await page.mouse.move(point.x, point.y);
+  await expect(page.locator(".cursor")).toHaveCSS("visibility", "visible");
   await page.evaluate(() => location.assign("/blog/"));
   await expect(page).toHaveURL("/blog/");
   await page.waitForFunction(() => window.__portfolioCursorReady);
@@ -157,26 +174,9 @@ test("keeps one visible cursor when navigation restores a point before native ho
     "transform",
     `matrix(1, 0, 0, 1, ${point.x}, ${point.y})`,
   );
-  expect(
-    await page.evaluate(() => document.querySelector(":hover")),
-  ).toBeNull();
   await expect(cursor).toHaveCSS("visibility", "hidden");
   await expect(page.locator("html")).not.toHaveClass(/has-custom-cursor/);
-
-  await page.evaluate(({ x, y }) => {
-    window.dispatchEvent(
-      new PointerEvent("pointermove", {
-        pointerType: "mouse",
-        clientX: x,
-        clientY: y,
-      }),
-    );
-  }, point);
-  await expect(cursor).toHaveCSS("visibility", "hidden");
-
-  await page.mouse.move(point.x + 1, point.y);
-  await expect(cursor).toHaveCSS("visibility", "visible");
-  await expect(page.locator("html")).toHaveCSS("cursor", "none");
+  expect(await page.evaluate(() => window.testPointerMoves)).toBe(0);
 });
 
 test("resolves asynchronous interactive content and removed targets under the stationary pointer", async ({
@@ -188,11 +188,12 @@ test("resolves asynchronous interactive content and removed targets under the st
   await page.evaluate(({ x, y }) => {
     const target = document.createElement("div");
     target.id = "cursor-test-target";
+    target.dataset.route = location.pathname;
     target.style.cssText = `position:fixed;z-index:999999;top:${y - 15}px;left:${x - 15}px;width:160px;height:40px;`;
     document.body.append(target);
   }, point);
   await page.mouse.move(point.x, point.y);
-  await inspectCursor(page, "default", true);
+  await inspectCursor(page, "default");
 
   await page.evaluate(() => {
     const wrapper = document.getElementById("cursor-test-target")!;
@@ -203,6 +204,13 @@ test("resolves asynchronous interactive content and removed targets under the st
     wrapper.replaceChildren(link);
   });
   await expect(page.locator(".cursor")).toHaveClass(/\bhover\b/);
+
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>(
+      "#cursor-test-target a",
+    )!.style.pointerEvents = "none";
+  });
+  await inspectCursor(page, "default");
 
   await page.evaluate(() => {
     const select = document.createElement("select");
@@ -216,7 +224,7 @@ test("resolves asynchronous interactive content and removed targets under the st
   await page.evaluate(() =>
     document.getElementById("cursor-test-target")!.replaceChildren(),
   );
-  await inspectCursor(page, "default", true);
+  await inspectCursor(page, "default");
   await page.mouse.move(-1, -1);
   await expect(page.locator(".cursor")).toHaveCSS("opacity", "0");
 });

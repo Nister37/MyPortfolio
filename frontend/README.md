@@ -64,8 +64,9 @@ published project data or existing fallback list.
 
 For local Air Freight verification, put the V3 MP4, WebP poster and VTT in
 `tests/fixtures/private-air-freight/`. The Playwright fixture uses small
-sample assets when these files are absent. To verify all five original V3
-recordings from their existing local directories, run in PowerShell:
+sample assets when these files are absent. To verify playback for Air Freight
+Operations, Secure Message Vault, and ServicePulse and confirm CatSOS and
+PackPlay have no walkthrough, run the tests with the existing local recordings.
 
 ```powershell
 $env:DEMO_VIDEO_FIXTURE_MEDIA_DIR = 'C:/PortfolioDemos'

@@ -14,20 +14,6 @@
     "durationSeconds": 104
   },
   {
-    "id": "catsos",
-    "slug": "catsos",
-    "name": "CatSOS",
-    "posterSuffix": "-thumbnail.png",
-    "durationSeconds": 133
-  },
-  {
-    "id": "packplay",
-    "slug": "packplay",
-    "name": "PackPlay",
-    "posterSuffix": "-thumbnail.png",
-    "durationSeconds": 124
-  },
-  {
     "id": "servicepulse",
     "slug": "servicepulse",
     "name": "ServicePulse",
