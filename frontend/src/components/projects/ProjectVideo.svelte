@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { tick } from "svelte";
+  import { onMount, tick } from "svelte";
   import { projectVideoCopy, type Lang } from "../../data/site-copy";
   import { createProjectDemoVideoTracker } from "../../lib/demo-video-analytics";
   import { formatVideoDuration, type DemoVideo } from "../../lib/demo-videos";
@@ -12,6 +12,7 @@
 
   let { projectSlug, videos, lang = "en" }: Props = $props();
 
+  let ready = $state(false);
   let activeIndex = $state(0);
   let isActivated = $state(false);
   let hasError = $state(false);
@@ -32,6 +33,10 @@
   const activeLanguageLabel = $derived(
     activeVideo ? copy.languages[activeVideo.language] : "",
   );
+
+  onMount(() => {
+    ready = true;
+  });
 
   async function activatePlayer() {
     if (!activeVideo) return;
@@ -179,9 +184,10 @@
       {:else if !isActivated}
         <button
           type="button"
-          class="demo-video__trigger group focus-visible:outline-primary relative flex h-full w-full items-center justify-center overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px]"
+          class="demo-video__trigger group focus-visible:outline-primary relative flex h-full w-full items-center justify-center overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-offset-[-2px] disabled:opacity-70"
           aria-label={`${copy.playLabel}: ${activeVideo.title}`}
           data-demo-video-trigger
+          disabled={!ready}
           onclick={activatePlayer}
         >
           {#if activeVideo.posterUrl && !posterFailed}

@@ -30,6 +30,38 @@ test("plays the Air Freight preview demo with English captions", async ({
     .toBeGreaterThan(0);
 });
 
+test("keeps Play disabled during island hydration and accepts the first click", async ({
+  page,
+}) => {
+  const bundle = /\/ProjectVideo\.[^/]+\.js$/;
+  let releaseBundle!: () => void;
+  const holdBundle = new Promise<void>((resolve) => {
+    releaseBundle = resolve;
+  });
+  await page.route(bundle, async (route) => {
+    await holdBundle;
+    await route.continue();
+  });
+
+  const trigger = page.locator("[data-demo-video-trigger]");
+  try {
+    const requested = page.waitForRequest(bundle);
+    await page.goto("/projects/servicepulse/", {
+      waitUntil: "domcontentloaded",
+    });
+    await trigger.scrollIntoViewIfNeeded();
+    await requested;
+    await expect(trigger).toBeDisabled();
+    await expect(page.locator("[data-demo-video-player]")).toHaveCount(0);
+  } finally {
+    releaseBundle();
+  }
+
+  await expect(trigger).toBeEnabled();
+  await trigger.click();
+  await expect(page.locator("[data-demo-video-player]")).toBeVisible();
+});
+
 test.describe("real portfolio demo recordings", () => {
   test.skip(
     !process.env.DEMO_VIDEO_FIXTURE_MEDIA_DIR,
