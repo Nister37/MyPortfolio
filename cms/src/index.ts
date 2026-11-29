@@ -1,5 +1,6 @@
 import type { Core } from "@strapi/strapi";
 import { errors } from "@strapi/utils";
+import demoVideo from "./components/project/demo-video.json";
 import repositoryLink from "./components/project/repository-link.json";
 
 const GITHUB_REPO = "Nister37/MyPortfolio";
@@ -7,6 +8,7 @@ const WORKFLOW_FILE = "deploy.yml";
 const BRANCH = "master";
 const PROJECT_UID = "api::project.project";
 const repositoryUrl = new RegExp(repositoryLink.attributes.url.regex);
+const demoAssetUrl = new RegExp(demoVideo.attributes.videoUrl.regex);
 
 // Avoid triggering multiple rebuilds when Strapi batches publish operations.
 let rebuildScheduled = false;
@@ -133,6 +135,46 @@ export default {
           throw new errors.ValidationError(
             "Repository URLs must use https://github.com/owner/repository.",
           );
+        }
+
+        const demoVideos = context.params.data?.demoVideos;
+        if (Array.isArray(demoVideos)) {
+          for (const entry of demoVideos) {
+            if (
+              entry?.videoUrl != null &&
+              (typeof entry.videoUrl !== "string" ||
+                !demoAssetUrl.test(entry.videoUrl.trim()))
+            ) {
+              throw new errors.ValidationError(
+                "Demo video URLs must use https:// or a root-relative path.",
+              );
+            }
+            for (const optionalField of [
+              "posterUrl",
+              "subtitlesUrl",
+            ] as const) {
+              const value = entry?.[optionalField];
+              if (
+                value != null &&
+                value !== "" &&
+                (typeof value !== "string" || !demoAssetUrl.test(value.trim()))
+              ) {
+                throw new errors.ValidationError(
+                  `Demo video ${optionalField} must use https:// or a root-relative path.`,
+                );
+              }
+            }
+            if (
+              entry?.durationSeconds != null &&
+              (typeof entry.durationSeconds !== "number" ||
+                !Number.isInteger(entry.durationSeconds) ||
+                entry.durationSeconds < 1)
+            ) {
+              throw new errors.ValidationError(
+                "Demo video durationSeconds must be a positive integer.",
+              );
+            }
+          }
         }
       }
 

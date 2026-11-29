@@ -126,6 +126,16 @@
         }
       }
     },
+    "demoVideos": {
+      "type": "component",
+      "repeatable": true,
+      "component": "project.demo-video",
+      "pluginOptions": {
+        "i18n": {
+          "localized": true
+        }
+      }
+    },
     "liveUrl": {
       "type": "string",
       "pluginOptions": {

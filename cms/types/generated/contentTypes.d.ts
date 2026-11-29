@@ -595,6 +595,7 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
     myRole: Schema.Attribute.Blocks;
     order: Schema.Attribute.Integer;
     problem: Schema.Attribute.Blocks;
+    demoVideos: Schema.Attribute.Component<'project.demo-video', true>;
     repositories: Schema.Attribute.Component<'project.repository-link', true>;
     publishedAt: Schema.Attribute.DateTime;
     slug: Schema.Attribute.UID<'title'> & Schema.Attribute.Required;

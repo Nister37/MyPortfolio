@@ -102,6 +102,17 @@ Project read, create, and update permissions. Pass `locale: "en"` or
 Read the draft again to verify locale, order, and URLs. Keep localizations in
 draft until publication is explicitly approved in Strapi Content Manager.
 
+### Project demonstration videos
+
+After deploying the schema, use the same draft-only Project MCP tools to
+read the existing EN and PL drafts and update `demoVideos` on each locale.
+Send the complete ordered list with the existing required fields. Each row
+requires `title`, `videoUrl` and `language` (`en` or `pl`, the spoken
+language), and accepts `description`, `posterUrl`, `subtitlesUrl` and
+positive integer `durationSeconds`. Translate the title and description
+per locale and reuse approved asset URLs when both use the same recording.
+Re-read both drafts after updating to verify the values.
+
 ## ⚙️ Deployment
 
 Strapi gives you many possible deployment options for your project including [Strapi Cloud](https://cloud.strapi.io). Browse the [deployment section of the documentation](https://docs.strapi.io/dev-docs/deployment) to find the best solution for your use case.

@@ -1,0 +1,38 @@
+{
+  "collectionName": "components_project_demo_videos",
+  "info": {
+    "displayName": "Demo video"
+  },
+  "attributes": {
+    "title": {
+      "type": "string",
+      "required": true
+    },
+    "description": {
+      "type": "text"
+    },
+    "videoUrl": {
+      "type": "string",
+      "required": true,
+      "regex": "^(https://[^\\s\\\\\"'<>]+|/(?!/)[^\\s\\\\\"'<>]+)$"
+    },
+    "posterUrl": {
+      "type": "string",
+      "regex": "^(?:https://[^\\s\\\\\"'<>]+|/(?!/)[^\\s\\\\\"'<>]+)?$"
+    },
+    "subtitlesUrl": {
+      "type": "string",
+      "regex": "^(?:https://[^\\s\\\\\"'<>]+|/(?!/)[^\\s\\\\\"'<>]+)?$"
+    },
+    "durationSeconds": {
+      "type": "integer",
+      "min": 1
+    },
+    "language": {
+      "type": "enumeration",
+      "enum": ["en", "pl"],
+      "default": "en",
+      "required": true
+    }
+  }
+}
