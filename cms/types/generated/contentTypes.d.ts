@@ -578,6 +578,10 @@ export interface ApiProjectProject extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
+    developmentStatus: Schema.Attribute.Enumeration<
+      ['completed', 'in-progress']
+    > &
+      Schema.Attribute.DefaultTo<'completed'>;
     featured: Schema.Attribute.Boolean &
       Schema.Attribute.Required &
       Schema.Attribute.DefaultTo<false>;

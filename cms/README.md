@@ -58,7 +58,7 @@ Strapi's native i18n with **English (`en`)** as the default locale and
 - **Non-localized fields** (automatically synchronized across locales of the
   same `documentId` within each status):
   - Projects: `stack`, `githubUrl`, `liveUrl`, `coverImageUrl`, `readingTime`,
-    `featured`, and `order`.
+    `featured`, `developmentStatus`, and `order`.
   - Blog Posts: `translationKey`, `publishedAtCustom`, `coverImageUrl`,
     `readingTime`, and `featured`.
 
@@ -112,6 +112,14 @@ language), and accepts `description`, `posterUrl`, `subtitlesUrl` and
 positive integer `durationSeconds`. Translate the title and description
 per locale and reuse approved asset URLs when both use the same recording.
 Re-read both drafts after updating to verify the values.
+
+### Project development status
+
+Projects include a non-localized `developmentStatus` enumeration with allowed
+values `completed` (default) and `in-progress`. Because it is non-localized,
+Strapi synchronizes the status across `en` and `pl` localizations of the same
+`documentId` within each document status (draft/published). Keep this distinct
+from CMS publication status (`publishedAt`).
 
 ## ⚙️ Deployment
 

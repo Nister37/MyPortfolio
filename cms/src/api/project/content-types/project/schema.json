@@ -178,6 +178,16 @@
         }
       }
     },
+    "developmentStatus": {
+      "type": "enumeration",
+      "enum": ["completed", "in-progress"],
+      "default": "completed",
+      "pluginOptions": {
+        "i18n": {
+          "localized": false
+        }
+      }
+    },
     "order": {
       "type": "integer",
       "pluginOptions": {
