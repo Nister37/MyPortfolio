@@ -109,8 +109,8 @@ export const homeCopy = {
         "Cloud & Automation Engineer | CI/CD & Containers",
       ],
       summary:
-        "I build backend applications, automate deployments, and turn complex technical problems into working software.",
-      body: "I'm an Applied Computer Science student in Antwerp with hands-on experience developing Spring Boot systems, building automation tools, and deploying containerized applications to Google Cloud. My work includes IoT monitoring, real-time services, CI/CD pipelines, and AI-assisted data extraction.",
+        "I build web applications, automate deployments, and turn complex problems into valuable solutions.",
+      body: "3-rd year Applied Computer Science student in Antwerp. I turn complex business problems into reliable software solutions, combining backend engineering, software architecture, and automation with a strong understanding of business needs.",
       availability: "Open to internship and junior opportunities",
       contactMe: "Contact Me",
       codeLines: [
@@ -141,7 +141,6 @@ export const homeCopy = {
       categoryLabels: {
         Backend: "Backend",
         DevOps: "DevOps",
-        "CI/CD": "CI/CD",
         "AI & Automation": "AI & Automation",
         Frontend: "Frontend",
         "Data Science": "Data Science",
@@ -172,8 +171,7 @@ export const homeCopy = {
     },
     blogPreview: {
       heading: "Recent Posts",
-      subheading:
-        "Technical writing on things I built, debugged, or learned the hard way.",
+      subheading: "Things I've built, debugged, learned or explored",
     },
     contact: {
       heading: "Get in touch",
@@ -196,8 +194,8 @@ export const homeCopy = {
         "Cloud & Automation Engineer | CI/CD i kontenery",
       ],
       summary:
-        "Buduję aplikacje backendowe, automatyzuję wdrożenia i zamieniam złożone problemy techniczne w działające oprogramowanie.",
-      body: "Studiuję informatykę stosowaną w Antwerpii i mam praktyczne doświadczenie w tworzeniu systemów Spring Boot, narzędzi automatyzujących oraz wdrażaniu skonteneryzowanych aplikacji w Google Cloud. Pracowałem nad monitoringiem IoT, usługami czasu rzeczywistego, pipeline'ami CI/CD i ekstrakcją danych wspieraną przez AI.",
+        "Buduję aplikacje webowe, automatyzuję wdrożenia i zamieniam złożone problemy w wartościowe rozwiązania.",
+      body: "Student 3. roku informatyki stosowanej w Antwerpii. Zamieniam złożone problemy biznesowe w niezawodne rozwiązania programistyczne, łącząc inżynierię backendu, architekturę oprogramowania i automatyzację ze zrozumieniem potrzeb biznesowych.",
       availability: "Otwarty na staże i role juniorskie",
       contactMe: "Skontaktuj się",
       codeLines: [
@@ -228,7 +226,6 @@ export const homeCopy = {
       categoryLabels: {
         Backend: "Backend",
         DevOps: "DevOps",
-        "CI/CD": "CI/CD",
         "AI & Automation": "AI i automatyzacja",
         Frontend: "Frontend",
         "Data Science": "Nauka o danych",
@@ -260,7 +257,7 @@ export const homeCopy = {
     blogPreview: {
       heading: "Ostatnie wpisy",
       subheading:
-        "Techniczne notatki o projektach, problemach i decyzjach, które pojawiły się podczas budowania aplikacji, automatyzacji i infrastruktury.",
+        "Rzeczy, które zbudowałem, debugowałem, poznałem lub odkryłem",
     },
     contact: {
       heading: "Skontaktuj się",
@@ -290,11 +287,11 @@ export const pageCopy = {
       photoAlt:
         "Portrait of Paweł Ryfiak outdoors overlooking a mountain landscape",
       intro:
-        "I am a software engineering student at Karel de Grote Hogeschool in Antwerp, focused on backend systems, deployment automation, and practical infrastructure work.",
+        "I'm a third-year Applied Computer Science student at Karel de Grote Hogeschool in Antwerp, with a strong interest in software engineering, business strategy, and emerging technologies.",
       paragraphs: [
-        "I enjoy the parts of engineering where a vague operational problem has to become a dependable system: defining the domain, choosing a clear API boundary, handling failure cases, and making deployment repeatable.",
-        "My project work has covered Spring Boot backends, PostgreSQL data models, Docker-based environments, CI/CD pipelines, IoT monitoring, and real-time communication. I also use Python for automation and data-oriented tasks.",
-        "I work well in project teams and value direct technical communication, small reviewable changes, and documentation that helps the next person understand why a decision was made.",
+        "I approach software development from both a technical and a business perspective. Understanding why a problem exists is just as important to me as knowing how to solve it. I particularly enjoy designing systems that simplify complex processes, enforce business rules, and remain maintainable as requirements evolve.",
+        "Beyond software engineering, I'm interested in entrepreneurship, economics, psychology, and artificial intelligence. These interests shape how I approach problem-solving, evaluate opportunities, and understand the people and organisations behind technical requirements.",
+        "I value ownership, direct communication, constructive feedback, and continuous improvement. I'm naturally curious and enjoy challenging existing approaches, exploring alternatives, and understanding the reasoning behind technical and business decisions.",
       ],
     },
     projects: {
@@ -303,7 +300,7 @@ export const pageCopy = {
         "Spring Boot microservices, GitLab CI/CD on Google Cloud, IoT sensor backends, and HTTP monitoring tools. Each project includes a case study with stack rationale and technical decisions.",
       heading: "Projects",
       intro:
-        "Real systems and tools, not toy examples. Each entry links to a detailed case study with problem context, stack rationale, and technical decisions.",
+        "A collection of software projects showcasing architectural decisions, domain modeling, technical challenges, and the reasoning behind each solution.",
     },
     blog: {
       title: "Blog | Paweł Ryfiak",
@@ -311,7 +308,7 @@ export const pageCopy = {
         "Short technical posts on Spring Boot, Docker, GitLab CI/CD, GitHub Actions, and lessons from real projects. Honest writing — not tutorials, just things that took time to figure out.",
       heading: "Blog",
       intro:
-        "Short technical posts on backend engineering, deployment patterns, AI tooling, and things I wish I had found documented when I needed them.",
+        "Anything what catches my attention and makes me engaged to discover more.",
       empty: "Posts are coming soon.",
     },
     certificates: {
@@ -320,7 +317,7 @@ export const pageCopy = {
         "Certificates and course completion PDFs with a searchable, filterable overview.",
       heading: "Certificates",
       intro:
-        "Certificates, course completions, and supporting PDFs collected in one place. Filter by type or category, sort the list, and open each PDF in a focused preview.",
+        "Professional certifications, technical qualifications, and milestones in my continuous learning journey.",
     },
     notFound: {
       title: "Page not found | Paweł Ryfiak",
@@ -343,11 +340,11 @@ export const pageCopy = {
       heading: "O mnie",
       photoAlt: "Portret Pawła Ryfiaka na tle górskiego krajobrazu",
       intro:
-        "Jestem studentem informatyki stosowanej na Karel de Grote Hogeschool w Antwerpii. Skupiam się na backendzie w Javie i Spring Boot, automatyzacji powtarzalnych procesów oraz podstawach deploymentu aplikacji.",
+        "Jestem studentem trzeciego roku informatyki stosowanej na Karel de Grote Hogeschool w Antwerpii, z dużym zainteresowaniem inżynierią oprogramowania, strategią biznesową i nowymi technologiami.",
       paragraphs: [
-        "Najbardziej interesują mnie zadania, w których niejasny problem operacyjny trzeba zamienić w niezawodny system: opisać domenę, wyznaczyć czytelną granicę API, obsłużyć błędy i przygotować powtarzalne wdrożenie.",
-        "W projektach pracowałem z backendami Spring Boot, modelami danych PostgreSQL, środowiskami Docker, pipeline'ami CI/CD, monitoringiem IoT i komunikacją czasu rzeczywistego. Pythona wykorzystuję do automatyzacji i zadań związanych z danymi.",
-        "Dobrze odnajduję się w pracy projektowej. Cenię bezpośrednią komunikację techniczną, małe zmiany łatwe do przeglądu oraz dokumentację wyjaśniającą powody podjętych decyzji.",
+        "Do tworzenia oprogramowania podchodzę zarówno od strony technicznej, jak i biznesowej. Zrozumienie, dlaczego dany problem istnieje, jest dla mnie równie ważne jak umiejętność jego rozwiązania. Szczególnie cenię projektowanie systemów, które upraszczają złożone procesy, pilnują reguł biznesowych i pozostają łatwe w utrzymaniu wraz ze zmianą wymagań.",
+        "Poza inżynierią oprogramowania interesuję się przedsiębiorczością, ekonomią, psychologią i sztuczną inteligencją. Te obszary kształtują moje podejście do rozwiązywania problemów, oceny możliwości oraz zrozumienia ludzi i organizacji stojących za wymaganiami technicznymi.",
+        "Cenię odpowiedzialność za powierzone zadania, bezpośrednią komunikację, konstruktywny feedback i ciągły rozwój. Z natury jestem ciekawy — lubię podważać utarte schematy, badać alternatywy i rozumieć przesłanki stojące za decyzjami technicznymi i biznesowymi.",
       ],
     },
     projects: {
@@ -356,7 +353,7 @@ export const pageCopy = {
         "Backendy Spring Boot, CI/CD na Google Cloud, systemy IoT i narzędzie monitorujące HTTP. Każdy projekt zawiera studium przypadku z uzasadnieniem stosu i decyzjami technicznymi.",
       heading: "Projekty",
       intro:
-        "Wybrane projekty i narzędzia. Każdy wpis zawiera szczegółowe studium przypadku z kontekstem problemu, uzasadnieniem stosu technologicznego i podjętymi decyzjami technicznymi.",
+        "Zbiór projektów programistycznych prezentujących decyzje architektoniczne, modelowanie domeny, wyzwania techniczne oraz uzasadnienie każdego rozwiązania.",
     },
     blog: {
       title: "Blog | Paweł Ryfiak",
@@ -364,7 +361,7 @@ export const pageCopy = {
         "Krótkie techniczne wpisy o Spring Boot, Dockerze, GitLab CI/CD i GitHub Actions. Nie tutoriale — rzeczy, których sam szukałem i których nie było dobrze udokumentowanych.",
       heading: "Blog",
       intro:
-        "Krótkie techniczne wpisy o backendzie, wzorcach wdrożeniowych, narzędziach AI oraz o rzeczach, których brakowało mi w dokumentacji, gdy ich potrzebowałem.",
+        "Wszystko, co przyciąga moją uwagę i skłania do głębszego poznania tematu.",
       empty: "Wpisy pojawią się wkrótce.",
     },
     certificates: {
@@ -373,7 +370,7 @@ export const pageCopy = {
         "Certyfikaty i potwierdzenia ukończenia kursów w PDF z filtrowaniem, sortowaniem i podglądem.",
       heading: "Certyfikaty",
       intro:
-        "Certyfikaty, ukończone kursy i powiązane pliki PDF w jednym miejscu. Możesz filtrować je według typu lub kategorii, sortować listę i otwierać każdy PDF w pełnoekranowym podglądzie.",
+        "Certyfikaty zawodowe, kwalifikacje techniczne i kamienie milowe w moim ciągłym rozwoju.",
     },
     notFound: {
       title: "Nie znaleziono strony | Paweł Ryfiak",

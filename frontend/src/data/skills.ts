@@ -102,6 +102,14 @@ export const skillCategories: SkillCategory[] = [
           { name: "Bash", level: 3 },
         ],
       },
+      {
+        name: "CI/CD",
+        group: { pl: "CI/CD" },
+        children: [
+          { name: "GitLab/GitHub CI", level: 3 },
+          { name: "Jenkins", level: 2 },
+        ],
+      },
       { name: "Docker", level: 5 },
       { name: "Google Cloud", level: 3 },
       { name: "Azure", level: 1 },
@@ -109,13 +117,6 @@ export const skillCategories: SkillCategory[] = [
       { name: "Railway", level: 3 },
       { name: "Caddy", level: 3 },
       { name: "Kubernetes", level: 2 },
-    ],
-  },
-  {
-    category: "CI/CD",
-    skills: [
-      { name: "GitLab/GitHub CI", level: 3 },
-      { name: "Jenkins", level: 2 },
     ],
   },
   {

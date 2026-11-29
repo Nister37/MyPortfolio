@@ -744,10 +744,7 @@ test("renders the new skills in their groups and a static experience timeline in
 
     await summary("DevOps").press("Enter");
     await checkGroup("Linux", "Proxmox", "3");
-    await summary("CI/CD").press("Enter");
-    await expect(
-      skills.getByRole("img", { name: /^Jenkins,/ }),
-    ).toHaveAttribute("data-level", "2");
+    await checkGroup("CI/CD", "Jenkins", "2");
 
     await summary(dataScience).press("Enter");
     await checkGroup(database, "MySQL", "3");

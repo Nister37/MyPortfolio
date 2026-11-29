@@ -31,7 +31,6 @@ function typeLabel(type: TimelineEntryType) {
 <Section id="experience" background="base-200">
   <div>
     <h2 class="text-3xl font-bold tracking-tight">{copy.heading}</h2>
-    <p class="text-base-content/60 mt-2">{copy.subheading}</p>
   </div>
 
   <ol
@@ -45,9 +44,14 @@ function typeLabel(type: TimelineEntryType) {
             aria-hidden="true"
           />
           <article class="timeline-card border-base-300 bg-base-100/55 rounded-lg border p-5 transition-colors">
-            <div class="mb-1 flex flex-wrap items-center gap-2">
+            <div class="mb-1 flex items-start justify-between gap-3">
               <span class="text-base-content/50 text-xs">{entry.period}</span>
-              <span class:list={["badge badge-sm", typeBadgeClass[entry.type]]}>
+              <span
+                class:list={[
+                  "badge badge-sm shrink-0",
+                  typeBadgeClass[entry.type],
+                ]}
+              >
                 {typeLabel(entry.type)}
               </span>
             </div>
