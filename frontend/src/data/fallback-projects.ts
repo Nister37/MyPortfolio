@@ -1,6 +1,6 @@
 import type { Project } from "../lib/cms/projects";
 
-export const fallbackProjects: (Omit<Project, "repositories"> & {
+export const fallbackProjects: (Omit<Project, "repositories" | "demoVideos"> & {
   githubUrl?: string;
 })[] = [
   {

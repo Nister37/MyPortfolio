@@ -1,3 +1,5 @@
+import { trackAnalyticsEvent } from "../lib/analytics";
+
 // Umami's automatic anchor handler waits for tracking before navigating.
 // Keep navigation native and send the same events through its tracking API.
 document.addEventListener("click", (event) => {
@@ -17,13 +19,5 @@ document.addEventListener("click", (event) => {
     ...(analyticsRepository && { repository: analyticsRepository }),
   });
 });
-export function trackAnalyticsEvent(
-  name: string,
-  data: Record<string, string>,
-) {
-  try {
-    void Promise.resolve(window.umami?.track(name, data)).catch(() => {});
-  } catch {
-    // A tracker error must leave the browser's default action intact.
-  }
-}
+
+export { trackAnalyticsEvent };

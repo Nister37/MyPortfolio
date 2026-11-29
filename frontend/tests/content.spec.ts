@@ -69,8 +69,10 @@ for (const { prefix, headings } of [
     await expect(
       main.getByRole("link", { name: "Unsafe link label" }),
     ).toHaveCount(0);
+    const richText = main.locator(".prose-portfolio");
+    await expect(richText).toHaveCount(headings.length);
     await expect(
-      main.locator(
+      richText.locator(
         'script, [onerror], [href^="javascript:"], [src^="javascript:"]',
       ),
     ).toHaveCount(0);

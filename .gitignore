@@ -5,6 +5,8 @@ node_modules/
 dist/
 .astro/
 .output/
+frontend/public/media/demos/
+frontend/tests/fixtures/private-air-freight/
 
 # env
 .env

@@ -41,3 +41,35 @@ All commands are run from the root of the project, from a terminal:
 ## 👀 Want to learn more?
 
 Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+
+## Project demonstration videos
+
+Add a **Demo video** row in each Strapi project locale. Supply a title, an MP4
+or WebM URL, and the spoken language. The description, poster, WebVTT subtitles
+and duration in seconds are optional. Multiple rows appear in display order.
+
+Prefer approved media from immutable GitHub Releases owned by the portfolio
+owner. Already published media in the repositories' `doc/demo` or `docs/demo`
+folders can use a full Git commit SHA. Astro materializes those assets at build
+time and serves the video, poster and WebVTT from the site's origin. Give each
+new release its own tag so the build cache distinguishes versions. Other hosts
+need browser-compatible video and byte ranges, with same-origin subtitles.
+
+The existing public ServicePulse and Secure Message Vault recordings have
+commit-pinned defaults. A configured video list from Strapi takes precedence.
+Defaults apply only to case studies that the build already includes from its
+published project data or existing fallback list.
+
+For local Air Freight verification, put the V3 MP4, WebP poster and VTT in
+`tests/fixtures/private-air-freight/`. The Playwright fixture uses small
+sample assets when these files are absent. To verify all five original V3
+recordings from their existing local directories, run in PowerShell:
+
+```powershell
+$env:DEMO_VIDEO_FIXTURE_MEDIA_DIR = 'C:/PortfolioDemos'
+bun run test:e2e
+```
+
+The fixture server binds to loopback and serves these files only into the
+isolated test build. GitHub Pages builds use a clean checkout and consume
+published Strapi records and approved public media.

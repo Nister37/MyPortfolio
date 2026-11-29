@@ -5,6 +5,7 @@ import {
 } from "./strapi";
 import { fallbackProjects } from "../../data/fallback-projects";
 import type { Lang } from "../../data/site-copy";
+import { normalizeDemoVideos, type DemoVideo } from "../demo-videos";
 import {
   normalizeRepositoryLinks,
   type RepositoryLink,
@@ -29,6 +30,7 @@ export type Project = {
   hardestProblem?: string;
   lessonsLearned?: string;
   repositories: RepositoryLink[];
+  demoVideos: DemoVideo[];
   liveUrl?: string;
   coverImageUrl?: string;
   featured?: boolean;
@@ -55,6 +57,7 @@ type StrapiProjectItem = {
   lessonsLearned?: unknown;
   githubUrl?: string;
   repositories?: unknown;
+  demoVideos?: unknown;
   liveUrl?: string;
   coverImageUrl?: string;
   featured?: boolean;
@@ -102,6 +105,7 @@ function mapProject(item: StrapiProjectItem, locale: Lang): Project {
     hardestProblem: strapiBlocksToHtml(item.hardestProblem),
     lessonsLearned: strapiBlocksToHtml(item.lessonsLearned),
     repositories: repositoryLinks(item.repositories, item.githubUrl),
+    demoVideos: normalizeDemoVideos(item.demoVideos),
     liveUrl: resolveExternalUrl(item.liveUrl),
     coverImageUrl: item.coverImageUrl,
     featured: item.featured,
@@ -130,35 +134,52 @@ function fallbackForLocale(lang: Lang): Project[] {
     locale: "en",
     isFallback: lang !== "en",
     repositories: repositoryLinks(undefined, githubUrl),
+    demoVideos: [],
   }));
+}
+
+async function fetchProjectsListWithPopulateFallback(
+  path: string,
+  baseQuery: string,
+): Promise<StrapiListResponse> {
+  // Progressive fallback keeps frontend builds compatible with older Strapi schemas
+  // that do not yet expose demoVideos or repositories.
+  const populateVariants = [
+    "&populate[0]=repositories&populate[1]=demoVideos",
+    "&populate=repositories",
+    "",
+  ];
+
+  let lastError: unknown;
+  for (let i = 0; i < populateVariants.length; i += 1) {
+    const suffix = populateVariants[i];
+    try {
+      return await fetchFromStrapi<StrapiListResponse>({
+        path,
+        query: baseQuery + suffix,
+      });
+    } catch (error) {
+      lastError = error;
+      const isUnknownPopulate =
+        error instanceof StrapiRequestError &&
+        error.status === 400 &&
+        error.details?.param === "populate" &&
+        (error.details.key === "demoVideos" ||
+          error.details.key === "repositories");
+      if (!isUnknownPopulate || i === populateVariants.length - 1) {
+        throw error;
+      }
+    }
+  }
+
+  throw lastError;
 }
 
 async function fetchProjectsByLocale(locale: Lang): Promise<Project[]> {
   const path = "projects";
   const baseQuery = `?locale=${locale}&sort=order:asc&status=published`;
 
-  let result: StrapiListResponse;
-  try {
-    result = await fetchFromStrapi<StrapiListResponse>({
-      path,
-      query: baseQuery + "&populate=repositories",
-    });
-  } catch (error) {
-    // The previous Strapi schema rejects unknown populate fields.
-    if (
-      error instanceof StrapiRequestError &&
-      error.status === 400 &&
-      error.details?.key === "repositories" &&
-      error.details.param === "populate"
-    ) {
-      result = await fetchFromStrapi<StrapiListResponse>({
-        path,
-        query: baseQuery,
-      });
-    } else {
-      throw error;
-    }
-  }
+  const result = await fetchProjectsListWithPopulateFallback(path, baseQuery);
 
   const seen = new Set<string>();
   const projects: Project[] = [];

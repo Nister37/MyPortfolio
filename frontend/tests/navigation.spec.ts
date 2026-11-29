@@ -64,7 +64,11 @@ for (const { mode, mobile } of [
           else await caseStudy.click();
           await expect(page).toHaveURL(`${prefix}/projects/servicepulse/`);
           await expect(
-            page.getByRole("heading", { name: "ServicePulse" }),
+            page.getByRole("heading", {
+              level: 1,
+              name: "ServicePulse",
+              exact: true,
+            }),
           ).toBeVisible();
 
           await openPage(page, path);

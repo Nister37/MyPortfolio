@@ -3,10 +3,13 @@ import { sanitizeRichText } from "../../lib/cms/sanitize-rich-text";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import MermaidDiagrams from "../blog/MermaidDiagrams.astro";
 import ProjectRepositoryAction from "../projects/ProjectRepositoryAction.svelte";
+import ProjectVideo from "../projects/ProjectVideo.svelte";
 import Section from "../layout/Section.astro";
 import IconHeading from "../ui/IconHeading.astro";
 import { projectDetailCopy, siteMetadata } from "../../data/site-copy";
 import type { Lang } from "../../data/site-copy";
+import { getPublishedDemoVideos } from "../../data/published-demo-videos";
+import { materializeProjectDemoVideos } from "../../lib/cms/demo-video-assets";
 import { isGroupProject } from "../../lib/project-flags";
 import type { Project } from "../../lib/cms/projects";
 import { base } from "../../lib/url";
@@ -22,6 +25,11 @@ const copy = projectDetailCopy[lang];
 const allProjectsHref =
   lang === "pl" ? `${base}pl/projects` : `${base}projects`;
 const groupProject = isGroupProject(project);
+const demoVideos = await materializeProjectDemoVideos(
+  project.demoVideos.length > 0
+    ? project.demoVideos
+    : getPublishedDemoVideos(project.slug, lang),
+);
 
 const proseSections = [
   { heading: copy.problem, content: project.problem },
@@ -83,6 +91,17 @@ const hasMermaidDiagrams = proseSections.some((section) =>
           ))
         }
       </div>
+
+      {
+        demoVideos.length > 0 && (
+          <ProjectVideo
+            projectSlug={project.slug}
+            videos={demoVideos}
+            lang={lang}
+            client:visible
+          />
+        )
+      }
 
       {
         project.highlights.length > 0 && (

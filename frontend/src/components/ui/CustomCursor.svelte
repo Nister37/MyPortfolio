@@ -6,7 +6,7 @@
   const INTERACTIVE =
     "a[href], button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .timeline-card, .certificate-card";
   const NATIVE_CURSOR =
-    "select, option, iframe, embed, .certificate-preview__frame, .certificate-preview__viewport";
+    "select, option, iframe, embed, video, .certificate-preview__frame, .certificate-preview__viewport";
   const POINTER_KEY = "portfolio-pointer";
 
   type Point = { x: number; y: number };
@@ -35,7 +35,9 @@
         document.hasFocus()
           ? document.elementFromPoint(point.x, point.y)
           : null;
-      const native = Boolean(hit?.closest(NATIVE_CURSOR));
+      const native =
+        Boolean(document.fullscreenElement) ||
+        Boolean(hit?.closest(NATIVE_CURSOR));
       // Saved coordinates can restore the hover state before the browser knows
       // where to apply CSS cursor rules in this document.
       const custom =
@@ -219,6 +221,7 @@
       passive: true,
     });
     document.addEventListener("visibilitychange", queueHover, { signal });
+    document.addEventListener("fullscreenchange", queueHover, { signal });
     document.addEventListener("load", queueHover, { signal, capture: true });
     document.addEventListener("transitionend", queueHover, { signal });
     window.addEventListener("portfolio-hide-cursor", queueHover, { signal });

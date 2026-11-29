@@ -16,7 +16,8 @@ test("renders localized EN and PL project listings without duplicates or draft l
 }) => {
   await page.goto("/projects/");
   const enCards = page.locator("article.project-strip-card");
-  await expect(enCards).toHaveCount(5);
+  const expectedProjects = process.env.DEMO_VIDEO_FIXTURE_MEDIA_DIR ? 9 : 6;
+  await expect(enCards).toHaveCount(expectedProjects);
   await expect(
     page.getByRole("heading", { name: "Localized Case Study", exact: true }),
   ).toBeVisible();
@@ -32,7 +33,7 @@ test("renders localized EN and PL project listings without duplicates or draft l
 
   await page.goto("/pl/projects/");
   const plCards = page.locator("article.project-strip-card");
-  await expect(plCards).toHaveCount(5);
+  await expect(plCards).toHaveCount(expectedProjects);
   await expect(
     page.getByRole("heading", {
       name: "Zlokalizowane Studium Przypadku",

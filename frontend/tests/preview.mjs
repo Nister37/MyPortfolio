@@ -1,11 +1,76 @@
+import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawn, serve } from "bun";
+import demoAssets from "./fixtures/demo-assets.json" with { type: "json" };
+
+const fixturesDir = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "fixtures",
+);
+const sampleDemoMp4 = readFileSync(path.join(fixturesDir, "sample-demo.mp4"));
+const samplePosterWebp = readFileSync(
+  path.join(fixturesDir, "sample-poster.webp"),
+);
+const sampleDemoVtt = readFileSync(
+  path.join(fixturesDir, "sample-demo.vtt"),
+  "utf8",
+);
+
+const RELEASE_ORIGIN_TOKEN = "__FIXTURE_ORIGIN__";
 
 const text = (text, marks = {}) => ({ type: "text", text, ...marks });
 const paragraph = (...children) => ({ type: "paragraph", children });
 const listItem = (...children) => ({ type: "list-item", children });
 const PUBLISHED_AT = "2026-05-29T23:22:20.149Z";
 
+const privateAirFreightDir = path.join(fixturesDir, "private-air-freight");
+const localMediaDir = process.env.DEMO_VIDEO_FIXTURE_MEDIA_DIR;
+const demoAssetPaths = new Map();
+
+function fixtureDemoVideo(demo) {
+  const prefix = `${demo.id}-demo-v3`;
+  const files = [
+    [`${prefix}.mp4`, "sample-demo.mp4"],
+    [`${prefix}${demo.posterSuffix}`, "sample-poster.webp"],
+    [`${prefix}.vtt`, "sample-demo.vtt"],
+  ];
+  const urls = files.map(([name, sample]) => {
+    const local = localMediaDir
+      ? path.join(localMediaDir, demo.id, "output", name)
+      : path.join(privateAirFreightDir, name);
+    if (localMediaDir && !existsSync(local)) {
+      throw new Error(`Missing demo fixture: ${demo.id}/output/${name}`);
+    }
+    const route = `/releases/download/v3/${name}`;
+    demoAssetPaths.set(
+      route,
+      existsSync(local) ? local : path.join(fixturesDir, sample),
+    );
+    return RELEASE_ORIGIN_TOKEN + route;
+  });
+  const [videoUrl, posterUrl, subtitlesUrl] = urls;
+  return {
+    title: `${demo.name} walkthrough`,
+    videoUrl,
+    posterUrl,
+    subtitlesUrl,
+    language: "en",
+    ...(localMediaDir ? { durationSeconds: demo.durationSeconds } : {}),
+  };
+}
+
 const projects = [
+  {
+    id: 100,
+    documentId: "air-freight-fixture",
+    locale: "en",
+    publishedAt: PUBLISHED_AT,
+    title: "Air Freight Operations",
+    slug: "air-freight-operations",
+    summary: "Flight operations and cargo load planning.",
+    demoVideos: [fixtureDemoVideo(demoAssets[0])],
+  },
   {
     id: 1,
     documentId: "servicepulse-fixture",
@@ -28,6 +93,15 @@ const projects = [
     ],
     highlights: ["HTTP endpoint monitoring"],
     githubUrl: "https://github.com/Nister37/ServicePulse",
+    demoVideos: localMediaDir
+      ? [fixtureDemoVideo(demoAssets.find(({ id }) => id === "servicepulse"))]
+      : [
+          {
+            title: "ServicePulse walkthrough",
+            videoUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-walkthrough.mp4`,
+            language: "en",
+          },
+        ],
     featured: true,
     problem: [
       paragraph(
@@ -106,6 +180,28 @@ const projects = [
       { name: "Unsafe", url: "javascript:window.contentRan=true" },
       { name: "Wrong host", url: "https://github.com.example.org/test/repo" },
     ],
+    demoVideos: [
+      {
+        title: "Unsafe scheme",
+        videoUrl: "javascript:window.contentRan=true",
+        language: "en",
+      },
+      {
+        title: "Insecure external HTTP",
+        videoUrl: "http://insecure.example.com/demo.mp4",
+        language: "en",
+      },
+      {
+        title: "Protocol relative",
+        videoUrl: "//evil.example.com/demo.mp4",
+        language: "en",
+      },
+      {
+        title: "   ",
+        videoUrl: "/media/demos/blank-title.mp4",
+        language: "en",
+      },
+    ],
     problem: [{ type: "paragraph", children: [text(" ")] }],
     myRole: null,
     architecture:
@@ -159,6 +255,16 @@ const projects = [
         url: "https://github.com/portfolio-fixture/application",
       },
     ],
+    demoVideos: [
+      {
+        title: "Unavailable Walkthrough Clip",
+        description: "Simulates a missing video asset for fallback testing.",
+        videoUrl: "/media/demos/unavailable-404.mp4",
+        posterUrl: "/media/demos/unavailable-poster-404.webp",
+        durationSeconds: 75,
+        language: "en",
+      },
+    ],
   },
   {
     id: 8,
@@ -195,6 +301,31 @@ const projects = [
         name: "Frontend",
         url: "https://github.com/portfolio-fixture/localized-frontend",
         description: "React 19 · Web client",
+      },
+    ],
+    demoVideos: [
+      {
+        title: "End-to-End Platform Walkthrough",
+        description:
+          "English walkthrough showing authenticated operations and event-driven validation.",
+        videoUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-walkthrough.mp4`,
+        posterUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-poster.webp`,
+        subtitlesUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-subtitles.vtt`,
+        durationSeconds: 159,
+        language: "en",
+      },
+      {
+        title: "Unsafe Video Entry",
+        videoUrl: "javascript:window.contentRan=true",
+        language: "en",
+      },
+      {
+        title: "Architecture Deep Dive Clip",
+        description: "Second clip without poster or subtitles.",
+        videoUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/architecture-clip.mp4`,
+        posterUrl: "javascript:window.contentRan=true",
+        durationSeconds: 45,
+        language: "en",
       },
     ],
   },
@@ -235,6 +366,25 @@ const projects = [
         description: "React 19 · Klient webowy",
       },
     ],
+    demoVideos: [
+      {
+        title: "Prezentacja działania platformy",
+        description:
+          "Polski opis prezentacji pokazującej logowanie, zdarzenia i walidację.",
+        videoUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-walkthrough.mp4`,
+        posterUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-poster.webp`,
+        subtitlesUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/primary-subtitles.vtt`,
+        durationSeconds: 159,
+        language: "en",
+      },
+      {
+        title: "Przegląd architektury",
+        description: "Drugi materiał bez miniatury i napisów.",
+        videoUrl: `${RELEASE_ORIGIN_TOKEN}/releases/download/v1/architecture-clip.mp4`,
+        durationSeconds: 45,
+        language: "en",
+      },
+    ],
   },
   {
     id: 10,
@@ -263,6 +413,22 @@ const projects = [
     featured: true,
   },
 ];
+
+if (localMediaDir) {
+  for (const demo of demoAssets.filter(
+    ({ id }) => id !== "air-freight" && id !== "servicepulse",
+  )) {
+    projects.push({
+      documentId: `${demo.id}-demo-fixture`,
+      locale: "en",
+      publishedAt: PUBLISHED_AT,
+      slug: demo.slug,
+      title: demo.name,
+      summary: `Local playback verification for ${demo.name}.`,
+      demoVideos: [fixtureDemoVideo(demo)],
+    });
+  }
+}
 
 const posts = [
   {
@@ -343,14 +509,42 @@ function filterByLocale(items, url) {
   );
 }
 
+function hydrateFixtureOrigin(items, origin) {
+  return items.map((item) => {
+    if (!Array.isArray(item.demoVideos)) return item;
+    return {
+      ...item,
+      demoVideos: item.demoVideos.map((video) => ({
+        ...video,
+        videoUrl:
+          typeof video.videoUrl === "string"
+            ? video.videoUrl.replaceAll(RELEASE_ORIGIN_TOKEN, origin)
+            : video.videoUrl,
+        posterUrl:
+          typeof video.posterUrl === "string"
+            ? video.posterUrl.replaceAll(RELEASE_ORIGIN_TOKEN, origin)
+            : video.posterUrl,
+        subtitlesUrl:
+          typeof video.subtitlesUrl === "string"
+            ? video.subtitlesUrl.replaceAll(RELEASE_ORIGIN_TOKEN, origin)
+            : video.subtitlesUrl,
+      })),
+    };
+  });
+}
+
 const cms = serve({
   hostname: "127.0.0.1",
   port: 0,
   fetch(request) {
     const url = new URL(request.url);
+    const demoAsset = demoAssetPaths.get(url.pathname);
+    if (demoAsset) return new Response(readFileSync(demoAsset));
     switch (url.pathname) {
       case "/api/projects":
-        return Response.json({ data: filterByLocale(projects, url) });
+        return Response.json({
+          data: hydrateFixtureOrigin(filterByLocale(projects, url), url.origin),
+        });
       case "/api/blog-posts":
         return Response.json({ data: filterByLocale(posts, url) });
       case "/api/certificates":
@@ -363,6 +557,24 @@ const cms = serve({
           ),
           { headers: { "Content-Type": "image/png" } },
         );
+      case "/releases/download/v1/primary-walkthrough.mp4":
+        return Response.redirect(new URL("/release-assets/primary.mp4", url));
+      case "/release-assets/primary.mp4":
+      case "/releases/download/v1/architecture-clip.mp4":
+        return new Response(sampleDemoMp4, {
+          headers: {
+            "Content-Type": "application/octet-stream",
+            "Content-Disposition": "attachment",
+          },
+        });
+      case "/releases/download/v1/primary-poster.webp":
+        return new Response(samplePosterWebp, {
+          headers: { "Content-Type": "application/octet-stream" },
+        });
+      case "/releases/download/v1/primary-subtitles.vtt":
+        return new Response(sampleDemoVtt, {
+          headers: { "Content-Type": "application/octet-stream" },
+        });
       default:
         return new Response(null, { status: 404 });
     }
@@ -371,8 +583,11 @@ const cms = serve({
 
 const env = {
   ...process.env,
+  DEMO_VIDEO_REFRESH: "true",
+  DEMO_VIDEO_TEST_BUILD: "true",
   STRAPI_URL: cms.url.origin,
   STRAPI_API_TOKEN: "",
+  DEMO_VIDEO_MATERIALIZE_ORIGIN: cms.url.origin,
 };
 const cwd = process.cwd();
 const run = (args) =>

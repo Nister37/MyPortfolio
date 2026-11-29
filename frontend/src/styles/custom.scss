@@ -34,6 +34,10 @@
   html.has-custom-cursor option {
     cursor: pointer !important;
   }
+
+  html.has-custom-cursor video {
+    cursor: auto !important;
+  }
 }
 
 html {

@@ -430,6 +430,52 @@ export const projectDetailCopy = {
   },
 } as const satisfies Record<Lang, Record<string, string>>;
 
+export const projectVideoCopy = {
+  en: {
+    heading: "Project Walkthrough",
+    playLabel: "Play video",
+    captionsBadge: "CC",
+    captionsTitle: "Subtitles available",
+    videoSwitcherLabel: "Select demonstration video",
+    unavailableTitle: "Video currently unavailable",
+    unavailableBody:
+      "The demonstration video could not be loaded right now. You can retry playback or explore the technical case study below.",
+    retry: "Try again",
+    languages: {
+      en: "English",
+      pl: "Polish",
+    },
+  },
+  pl: {
+    heading: "Prezentacja projektu",
+    playLabel: "Odtwórz wideo",
+    captionsBadge: "Napisy",
+    captionsTitle: "Dostępne napisy",
+    videoSwitcherLabel: "Wybierz wideo demonstracyjne",
+    unavailableTitle: "Wideo jest obecnie niedostępne",
+    unavailableBody:
+      "Nie udało się wczytać wideo demonstracyjnego. Możesz spróbować ponownie lub zapoznać się ze studium przypadku poniżej.",
+    retry: "Spróbuj ponownie",
+    languages: {
+      en: "Angielski",
+      pl: "Polski",
+    },
+  },
+} as const satisfies Record<
+  Lang,
+  {
+    heading: string;
+    playLabel: string;
+    captionsBadge: string;
+    captionsTitle: string;
+    videoSwitcherLabel: string;
+    unavailableTitle: string;
+    unavailableBody: string;
+    retry: string;
+    languages: Record<Lang, string>;
+  }
+>;
+
 export const blogCopy = {
   en: {
     allPosts: "← All posts",

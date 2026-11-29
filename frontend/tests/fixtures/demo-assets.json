@@ -1,0 +1,37 @@
+[
+  {
+    "id": "air-freight",
+    "slug": "air-freight-operations",
+    "name": "Air Freight Operations",
+    "posterSuffix": "-poster.webp",
+    "durationSeconds": 159
+  },
+  {
+    "id": "secure-message-vault",
+    "slug": "secure-message-vault",
+    "name": "Secure Message Vault",
+    "posterSuffix": "-thumbnail.png",
+    "durationSeconds": 104
+  },
+  {
+    "id": "catsos",
+    "slug": "catsos",
+    "name": "CatSOS",
+    "posterSuffix": "-thumbnail.png",
+    "durationSeconds": 133
+  },
+  {
+    "id": "packplay",
+    "slug": "packplay",
+    "name": "PackPlay",
+    "posterSuffix": "-thumbnail.png",
+    "durationSeconds": 124
+  },
+  {
+    "id": "servicepulse",
+    "slug": "servicepulse",
+    "name": "ServicePulse",
+    "posterSuffix": "-thumbnail.png",
+    "durationSeconds": 149
+  }
+]
