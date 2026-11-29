@@ -87,14 +87,17 @@ test.describe("real portfolio demo recordings", () => {
 
       const player = section.locator("video");
       await expect(player.locator("track")).toHaveAttribute("srclang", "en");
+      await expect(player.locator("track")).not.toHaveAttribute("default");
       await expect
         .poll(() =>
           player.evaluate((element) => {
             const video = element as HTMLVideoElement;
+            const track = video.textTracks[0];
+            if (track?.mode === "disabled") track.mode = "hidden";
             return {
               duration: Math.round(video.duration),
               playing: video.currentTime > 0,
-              hasCaptions: (video.textTracks[0]?.cues?.length ?? 0) > 0,
+              hasCaptions: (track?.cues?.length ?? 0) > 0,
             };
           }),
         )

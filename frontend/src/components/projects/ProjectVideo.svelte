@@ -259,7 +259,6 @@
                 src={activeVideo.subtitlesUrl}
                 srclang={activeVideo.language}
                 label={activeLanguageLabel}
-                default
               />
             {/if}
           </video>

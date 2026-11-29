@@ -47,6 +47,8 @@ Feel free to check [our documentation](https://docs.astro.build) or jump into ou
 Add a **Demo video** row in each Strapi project locale. Supply a title, an MP4
 or WebM URL, and the spoken language. The description, poster, WebVTT subtitles
 and duration in seconds are optional. Multiple rows appear in display order.
+Viewers can enable WebVTT in the native controls. The V3 recordings already
+include English captions in the picture.
 
 Prefer approved media from immutable GitHub Releases owned by the portfolio
 owner. Already published media in the repositories' `doc/demo` or `docs/demo`
