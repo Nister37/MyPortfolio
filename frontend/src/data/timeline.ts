@@ -95,7 +95,7 @@ export function getTimelineEntries(lang: Lang): TimelineEntry[] {
           : "Short professional internship during secondary school — first exposure to working in an IT environment.",
     },
     {
-      title: lang === "pl" ? "Technik programista" : "Programming Technician",
+      title: lang === "pl" ? "Technik programista" : "Programmer Technician",
       organization:
         lang === "pl"
           ? "Zespół Szkół Politechnicznych w Głogowie"

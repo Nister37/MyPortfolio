@@ -553,7 +553,7 @@ async function skillPanel(page: Page, toggle: Locator) {
   return page.locator("#" + (await toggle.getAttribute("aria-controls")));
 }
 
-test("expands and collapses multiple skill groups with real height, opacity, and chevron transitions", async ({
+test("opens one skill branch at a time with height, opacity, and chevron transitions", async ({
   page,
 }) => {
   await open(page, "/#skills");
@@ -567,7 +567,7 @@ test("expands and collapses multiple skill groups with real height, opacity, and
   const python = skills.getByRole("button", { name: "Python", exact: true });
   const javaPanel = await skillPanel(page, java);
   const pythonPanel = await skillPanel(page, python);
-  const nextRow = skills.getByText("REST API", { exact: true });
+  const nextRow = skills.getByRole("button", { name: "API", exact: true });
   const rowY = () =>
     nextRow.evaluate(
       (element) => element.getBoundingClientRect().top + window.scrollY,
@@ -575,7 +575,9 @@ test("expands and collapses multiple skill groups with real height, opacity, and
   await expect(javaPanel).toHaveCSS("height", "0px");
   await expect(javaPanel).toHaveCSS("opacity", "0");
   await expect(javaPanel).toHaveAttribute("inert");
-  await expect(skills.getByRole("button", { name: "REST API" })).toHaveCount(0);
+  await expect(
+    skills.getByRole("button", { name: "C++", exact: true }),
+  ).toHaveCount(0);
 
   await java.scrollIntoViewIfNeeded();
   const before = await rowY();
@@ -610,7 +612,7 @@ test("expands and collapses multiple skill groups with real height, opacity, and
   await expect(java).toHaveAttribute("aria-expanded", "true");
   await expect(
     javaPanel.getByRole("img", { name: /^Spring Boot,/ }),
-  ).toHaveCount(1);
+  ).toHaveAttribute("data-level", "4");
   await expect
     .poll(() =>
       java
@@ -623,19 +625,17 @@ test("expands and collapses multiple skill groups with real height, opacity, and
     .toBeCloseTo(1, 3);
 
   await python.click();
-  await expect(java).toHaveAttribute("aria-expanded", "true");
+  await expect(java).toHaveAttribute("aria-expanded", "false");
   await expect(python).toHaveAttribute("aria-expanded", "true");
   await expect(pythonPanel).toHaveCSS("opacity", "1");
-  await java.focus();
-  await page.keyboard.press("Space");
   await expect(javaPanel).toHaveCSS("height", "0px");
   await expect(java.locator("svg")).toHaveCSS("transform", "none");
-  await expect(python).toHaveAttribute("aria-expanded", "true");
 
   await java.press("Enter");
   await java.press("Enter");
   await java.press("Enter");
   await expect(java).toHaveAttribute("aria-expanded", "true");
+  await expect(python).toHaveAttribute("aria-expanded", "false");
   await expect(javaPanel).not.toHaveAttribute("inert");
   await expect(javaPanel).toHaveCSS("opacity", "1");
 
@@ -644,6 +644,10 @@ test("expands and collapses multiple skill groups with real height, opacity, and
     .filter({ has: page.getByText("Frontend", { exact: true }) });
   await frontend.locator("summary").click();
   await expect(frontend).toHaveAttribute("open");
+  await expect(skills.locator("details[open]")).toHaveCount(1);
+  await expect(
+    skills.locator('details:not([open]) [aria-expanded="true"]'),
+  ).toHaveCount(0);
   const fundamentals = frontend.getByRole("button", {
     name: "Fundamentals",
     exact: true,
@@ -656,10 +660,15 @@ test("expands and collapses multiple skill groups with real height, opacity, and
     ).toBeVisible();
   }
   await frontend.getByRole("button", { name: "CSS", exact: true }).click();
-  await frontend.getByRole("button", { name: "React", exact: true }).click();
+  await expect(fundamentals).toHaveAttribute("aria-expanded", "true");
   await expect(
     frontend.getByText("Tailwind CSS", { exact: true }),
   ).toBeVisible();
+  await frontend.getByRole("button", { name: "React", exact: true }).click();
+  await expect(fundamentals).toHaveAttribute("aria-expanded", "false");
+  await expect(fundamentalPanel.locator('[aria-expanded="true"]')).toHaveCount(
+    0,
+  );
   await expect(
     frontend.getByText("React Router", { exact: true }),
   ).toBeVisible();
@@ -670,12 +679,86 @@ test("expands and collapses multiple skill groups with real height, opacity, and
   ] as const) {
     const group = frontend.getByRole("button", { name, exact: true });
     await group.click();
+    await expect(
+      frontend.locator('[data-skill-toggle][aria-expanded="true"]'),
+    ).toHaveCount(1);
     const panel = await skillPanel(page, group);
     for (const entry of entries) {
       await expect(panel.getByText(entry, { exact: true })).toBeVisible();
     }
   }
-  await expect(fundamentals).toHaveAttribute("aria-expanded", "true");
+
+  await skills
+    .locator("summary")
+    .filter({ hasText: /^Backend/ })
+    .press("Enter");
+  const devops = skills.locator(".skill-row").filter({
+    has: page.getByText("DevOps", { exact: true }),
+  });
+  await devops.locator("summary").press("Enter");
+  await expect(devops).toHaveAttribute("open");
+  await expect(skills.locator("details[open]")).toHaveCount(1);
+});
+
+test("renders the new skills in their groups and a static experience timeline in both languages", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  for (const [prefix, dataScience, database, machineLearning, title] of [
+    [
+      "",
+      "Data Science",
+      "Database",
+      "Machine Learning",
+      "Programmer Technician",
+    ],
+    [
+      "/pl",
+      "Nauka o danych",
+      "Bazy danych",
+      "Uczenie maszynowe",
+      "Technik programista",
+    ],
+  ]) {
+    await open(page, `${prefix}/#skills`);
+    const skills = page.locator("#skills");
+    const summary = (area: string) =>
+      skills.locator("summary").filter({
+        has: page.getByText(area, { exact: true }),
+      });
+    const checkGroup = async (
+      group: string,
+      technology: string,
+      level: string,
+    ) => {
+      const toggle = skills.getByRole("button", { name: group, exact: true });
+      await toggle.press("Enter");
+      const panel = await skillPanel(page, toggle);
+      await expect(
+        panel.locator(`.skill-meter[aria-label^="${technology},"]`),
+      ).toHaveAttribute("data-level", level);
+    };
+    await summary("Backend").press("Enter");
+    await checkGroup("API", "REST", "5");
+    await checkGroup("CMS", "Strapi", "2");
+
+    await summary("DevOps").press("Enter");
+    await checkGroup("Linux", "Proxmox", "3");
+    await summary("CI/CD").press("Enter");
+    await expect(
+      skills.getByRole("img", { name: /^Jenkins,/ }),
+    ).toHaveAttribute("data-level", "2");
+
+    await summary(dataScience).press("Enter");
+    await checkGroup(database, "MySQL", "3");
+    await checkGroup(machineLearning, "scikit-learn", "2");
+
+    const timeline = page.locator("#experience");
+    await expect(
+      timeline.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(timeline.locator("details")).toHaveCount(0);
+  }
 });
 
 test("keeps reduced-motion disclosure, filters, and modal controls functional in Polish", async ({

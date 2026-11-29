@@ -4,7 +4,7 @@
   let cursor: HTMLDivElement;
 
   const INTERACTIVE =
-    "a[href], button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .timeline-card, .certificate-card";
+    "a[href], button, [role='button'], input, textarea, select, label, summary, details, .skill-card, .project-card, .project-strip-card, .project-strip-card__fallback, .certificate-card";
   const NATIVE_CURSOR =
     "select, option, iframe, embed, video, dialog[open], .certificate-preview__frame, .certificate-preview__viewport";
   const POINTER_KEY = "portfolio-pointer";

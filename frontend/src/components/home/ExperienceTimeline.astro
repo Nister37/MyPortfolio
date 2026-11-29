@@ -44,44 +44,21 @@ function typeLabel(type: TimelineEntryType) {
             class="timeline-dot border-primary bg-base-200 absolute top-5 -left-10 block h-3.5 w-3.5 rounded-full border-2 transition-all"
             aria-hidden="true"
           />
-          <details class="timeline-card group border-base-300 bg-base-100/55 rounded-lg border transition-all">
-            <summary class="focus-visible:ring-primary cursor-pointer list-none rounded-lg p-5 focus:outline-none focus-visible:ring-2">
-              <div class="mb-1 flex flex-wrap items-center gap-2">
-                <span class="text-base-content/50 text-xs">{entry.period}</span>
-                <span
-                  class:list={["badge badge-sm", typeBadgeClass[entry.type]]}
-                >
-                  {typeLabel(entry.type)}
-                </span>
-                <span class="text-primary/80 ml-auto inline-flex items-center gap-1 text-xs">
-                  {copy.labels.moreDetails}
-                  <svg
-                    class="timeline-card__chevron h-3.5 w-3.5 transition-transform"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    aria-hidden="true"
-                  >
-                    <path
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                      d="m6 9 6 6 6-6"
-                    />
-                  </svg>
-                </span>
-              </div>
-              <h3 class="font-semibold">{entry.title}</h3>
-              <p class="text-base-content/60 text-sm">{entry.organization}</p>
-            </summary>
+          <article class="timeline-card border-base-300 bg-base-100/55 rounded-lg border p-5 transition-colors">
+            <div class="mb-1 flex flex-wrap items-center gap-2">
+              <span class="text-base-content/50 text-xs">{entry.period}</span>
+              <span class:list={["badge badge-sm", typeBadgeClass[entry.type]]}>
+                {typeLabel(entry.type)}
+              </span>
+            </div>
+            <h3 class="font-semibold">{entry.title}</h3>
+            <p class="text-base-content/60 text-sm">{entry.organization}</p>
             {entry.description && (
-              <div class="border-base-300 border-t px-5 pt-4 pb-5">
-                <p class="text-base-content/70 text-sm leading-relaxed">
-                  {entry.description}
-                </p>
-              </div>
+              <p class="text-base-content/70 mt-2 text-sm leading-relaxed">
+                {entry.description}
+              </p>
             )}
-          </details>
+          </article>
         </li>
       ))
     }

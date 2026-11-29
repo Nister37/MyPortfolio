@@ -61,94 +61,124 @@ function countTechnologies(skills: Skill[]): number {
 
     <div class="skills-list mt-4">
       {
-        skillCategories.map(({ category, skills }, index) => (
-          <details class="skill-row border-base-300">
-            <summary class="focus-visible:ring-primary flex cursor-pointer list-none items-center gap-4 py-4 focus:outline-none focus-visible:ring-2">
-              <svg
-                class="skill-row__chevron text-primary h-4 w-4 shrink-0 transition-transform"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                aria-hidden="true"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  d="m9 18 6-6-6-6"
-                />
-              </svg>
-              <span class="font-semibold">{categoryName(category)}</span>
-              <span class="text-base-content/45 ml-auto text-xs">
-                {countTechnologies(skills)} {copy.technologies}
-              </span>
-            </summary>
-
-            <div class="skill-row__content">
-              <ul
-                class:list={[
-                  "grid gap-2 pb-5 pl-8 sm:grid-cols-2 lg:grid-cols-3",
-                  (category === "Backend" || category === "Frontend") &&
-                    "items-start",
-                ]}
-              >
-                {skills.map((skill, skillIndex) => (
-                  <SkillEntry
-                    {skill}
-                    {lang}
-                    childrenId={`skill-${index}-${skillIndex}-children`}
-                    hierarchical={
-                      category === "Backend" || category === "Frontend"
-                    }
-                    {meterLabel}
+        skillCategories.map(({ category, skills }, index) => {
+          const hierarchical = skills.some((skill) => skill.children?.length);
+          return (
+            <details class="skill-row border-base-300" name="portfolio-skills">
+              <summary class="focus-visible:ring-primary flex cursor-pointer list-none items-center gap-4 py-4 focus:outline-none focus-visible:ring-2">
+                <svg
+                  class="skill-row__chevron text-primary h-4 w-4 shrink-0 transition-transform"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m9 18 6-6-6-6"
                   />
-                ))}
-              </ul>
-            </div>
-          </details>
-        ))
+                </svg>
+                <span class="font-semibold">{categoryName(category)}</span>
+                <span class="text-base-content/45 ml-auto text-xs">
+                  {countTechnologies(skills)} {copy.technologies}
+                </span>
+              </summary>
+
+              <div class="skill-row__content">
+                <ul
+                  class:list={[
+                    "grid gap-2 pb-5 pl-8 sm:grid-cols-2 lg:grid-cols-3",
+                    hierarchical && "items-start",
+                  ]}
+                >
+                  {skills.map((skill, skillIndex) => (
+                    <SkillEntry
+                      {skill}
+                      {lang}
+                      childrenId={`skill-${index}-${skillIndex}-children`}
+                      {hierarchical}
+                      {meterLabel}
+                    />
+                  ))}
+                </ul>
+              </div>
+            </details>
+          );
+        })
       }
     </div>
   </div>
 
   <script>
     import { onPortfolioPage } from "../../scripts/portfolio-page";
-    onPortfolioPage(() => {
+    onPortfolioPage((signal) => {
       const skillRows = Array.from(
         document.querySelectorAll<HTMLDetailsElement>(".skill-row"),
       );
       const reducedMotion = window.matchMedia(
         "(prefers-reduced-motion: reduce)",
       ).matches;
-      const animatingRows = new WeakSet<HTMLDetailsElement>();
+      let requestedRow = skillRows.find((row) => row.open);
+      let switching = false;
+
+      function skillPanel(button: HTMLButtonElement) {
+        return document.getElementById(
+          button.getAttribute("aria-controls") ?? "",
+        );
+      }
+
+      function setExpanded(
+        button: HTMLButtonElement,
+        panel: HTMLElement,
+        expanded: boolean,
+      ) {
+        button.setAttribute("aria-expanded", String(expanded));
+        panel.toggleAttribute("data-expanded", expanded);
+        panel.inert = !expanded;
+        panel.setAttribute("aria-hidden", String(!expanded));
+      }
+
+      function collapseSkillCards(scope: Element, keepAncestorOf?: Element) {
+        if (signal.aborted) return;
+        for (const button of scope.querySelectorAll<HTMLButtonElement>(
+          '[data-skill-toggle][aria-expanded="true"]',
+        )) {
+          const panel = skillPanel(button);
+          if (panel && !panel.contains(keepAncestorOf ?? null)) {
+            setExpanded(button, panel, false);
+          }
+        }
+      }
 
       for (const button of document.querySelectorAll<HTMLButtonElement>(
         "[data-skill-toggle]",
       )) {
-        const content = document.getElementById(
-          button.getAttribute("aria-controls") ?? "",
+        const panel = skillPanel(button);
+        const row = button.closest(".skill-row");
+        if (!panel || !row) continue;
+        button.addEventListener(
+          "click",
+          () => {
+            const expanded = button.getAttribute("aria-expanded") !== "true";
+            if (expanded) collapseSkillCards(row, button);
+            else collapseSkillCards(panel);
+            setExpanded(button, panel, expanded);
+          },
+          { signal },
         );
-        if (!content) continue;
-        button.addEventListener("click", () => {
-          const expanded = button.getAttribute("aria-expanded") !== "true";
-          button.setAttribute("aria-expanded", String(expanded));
-          content.toggleAttribute("data-expanded", expanded);
-          content.inert = !expanded;
-          content.setAttribute("aria-hidden", String(!expanded));
-        });
       }
 
       async function closeSkillRow(row: HTMLDetailsElement) {
-        if (!row.open || animatingRows.has(row)) return;
-
         const summary = row.querySelector<HTMLElement>("summary");
         const content = row.querySelector<HTMLElement>(".skill-row__content");
         if (!summary || !content || reducedMotion) {
           row.open = false;
+          collapseSkillCards(row);
           return;
         }
 
-        animatingRows.add(row);
         await content.animate(
           [
             { opacity: 1, transform: "translateY(0)" },
@@ -170,14 +200,12 @@ function countTechnologies(skills: Skill[]): number {
         ).finished;
 
         row.open = false;
+        collapseSkillCards(row);
         row.style.overflow = "";
         content.getAnimations().forEach((animation) => animation.cancel());
-        animatingRows.delete(row);
       }
 
       async function openSkillRow(row: HTMLDetailsElement) {
-        if (row.open || animatingRows.has(row)) return;
-
         const summary = row.querySelector<HTMLElement>("summary");
         const content = row.querySelector<HTMLElement>(".skill-row__content");
         if (!summary || !content || reducedMotion) {
@@ -185,7 +213,6 @@ function countTechnologies(skills: Skill[]): number {
           return;
         }
 
-        animatingRows.add(row);
         row.open = true;
         content.style.opacity = "0";
 
@@ -213,29 +240,35 @@ function countTechnologies(skills: Skill[]): number {
             easing: "ease-out",
           },
         ).finished;
-        animatingRows.delete(row);
+      }
+
+      // Finish the current animation before acting on the latest requested card.
+      async function syncSkillRows() {
+        if (switching) return;
+        switching = true;
+        try {
+          while (!signal.aborted) {
+            const openRow = skillRows.find((row) => row.open);
+            if (openRow === requestedRow) break;
+            if (openRow) await closeSkillRow(openRow);
+            else if (requestedRow) await openSkillRow(requestedRow);
+          }
+        } finally {
+          switching = false;
+        }
       }
 
       skillRows.forEach((row) => {
-        row
-          .querySelector("summary")
-          ?.addEventListener("click", async (event) => {
+        row.querySelector("summary")?.addEventListener(
+          "click",
+          (event) => {
             event.preventDefault();
             event.stopPropagation();
-            if (animatingRows.has(row)) return;
-
-            if (row.open) {
-              await closeSkillRow(row);
-              return;
-            }
-
-            await Promise.all(
-              skillRows
-                .filter((other) => other !== row && other.open)
-                .map(closeSkillRow),
-            );
-            await openSkillRow(row);
-          });
+            requestedRow = requestedRow === row ? undefined : row;
+            void syncSkillRows();
+          },
+          { signal },
+        );
       });
     });
   </script>

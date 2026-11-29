@@ -141,9 +141,10 @@ export const homeCopy = {
       categoryLabels: {
         Backend: "Backend",
         DevOps: "DevOps",
+        "CI/CD": "CI/CD",
         "AI & Automation": "AI & Automation",
         Frontend: "Frontend",
-        Database: "Database",
+        "Data Science": "Data Science",
         Business: "Business",
       },
       levelLabels: [
@@ -158,11 +159,10 @@ export const homeCopy = {
     },
     experience: {
       heading: "Experience & Education",
-      subheading: "Most recent first. Select an item to see more details.",
+      subheading: "Most recent first.",
       educationHeading: "Education and Professional Experience",
       projectsHeading: "Projects",
       labels: {
-        moreDetails: "More details",
         education: "Education",
         project: "Project",
         work: "Work",
@@ -228,9 +228,10 @@ export const homeCopy = {
       categoryLabels: {
         Backend: "Backend",
         DevOps: "DevOps",
+        "CI/CD": "CI/CD",
         "AI & Automation": "AI i automatyzacja",
         Frontend: "Frontend",
-        Database: "Bazy danych",
+        "Data Science": "Nauka o danych",
         Business: "Biznes",
       },
       levelLabels: [
@@ -245,12 +246,10 @@ export const homeCopy = {
     },
     experience: {
       heading: "Doświadczenie i edukacja",
-      subheading:
-        "Najnowsze na górze. Wybierz wpis, aby zobaczyć więcej szczegółów.",
+      subheading: "Najnowsze na górze.",
       educationHeading: "Edukacja i doświadczenie zawodowe",
       projectsHeading: "Projekty",
       labels: {
-        moreDetails: "Więcej szczegółów",
         education: "Edukacja",
         project: "Projekt",
         work: "Praca",
