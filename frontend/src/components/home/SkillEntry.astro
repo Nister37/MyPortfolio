@@ -1,19 +1,33 @@
 ---
 import type { Skill, SkillLevel } from "../../data/skills";
+import type { Lang } from "../../data/site-copy";
 import SkillMeter from "./SkillMeter.astro";
 
 interface Props {
   skill: Skill;
   childrenId: string;
   hierarchical: boolean;
+  lang: Lang;
+  nested?: boolean;
   meterLabel: (level: SkillLevel) => string;
 }
 
-const { skill, childrenId, hierarchical, meterLabel } = Astro.props;
+const {
+  skill,
+  childrenId,
+  hierarchical,
+  lang,
+  nested = false,
+  meterLabel,
+} = Astro.props;
 const children = hierarchical ? (skill.children ?? []) : [];
+const hasNestedGroups = children.some((child) => child.children?.length);
+const name = lang === "pl" && skill.group ? skill.group.pl : skill.name;
 ---
 
-<li class="bg-base-200/60 min-w-0 rounded-md px-3 py-2.5">
+<li
+  class:list={["min-w-0", !nested && "bg-base-200/60 rounded-md px-3 py-2.5"]}
+>
   <div class="skill-entry">
     {
       children.length ? (
@@ -40,15 +54,17 @@ const children = hierarchical ? (skill.children ?? []) : [];
               d="m9 18 6-6-6-6"
             />
           </svg>
-          <span class="truncate text-sm font-medium">{skill.name}</span>
+          <span class="truncate text-sm font-medium">{name}</span>
         </button>
       ) : hierarchical ? (
         <span class="skill-entry__label">
           <span aria-hidden="true" />
-          <span class="truncate text-sm font-medium">{skill.name}</span>
+          <span class="truncate text-sm font-medium">{name}</span>
         </span>
       ) : (
-        <span class="truncate text-sm font-medium">{skill.name}</span>
+        <span class:list={["truncate text-sm", !nested && "font-medium"]}>
+          {name}
+        </span>
       )
     }
     {
@@ -72,17 +88,15 @@ const children = hierarchical ? (skill.children ?? []) : [];
       >
         <div class="skill-entry__disclosure-content">
           <ul class="space-y-2 pt-2 pl-6">
-            {children.map((child) => (
-              <li class="skill-entry">
-                <span class="truncate text-sm">{child.name}</span>
-                {child.level && (
-                  <SkillMeter
-                    level={child.level}
-                    name={child.name}
-                    label={meterLabel(child.level)}
-                  />
-                )}
-              </li>
+            {children.map((child, index) => (
+              <Astro.self
+                skill={child}
+                childrenId={`${childrenId}-${index}`}
+                hierarchical={hasNestedGroups}
+                {lang}
+                {meterLabel}
+                nested
+              />
             ))}
           </ul>
         </div>

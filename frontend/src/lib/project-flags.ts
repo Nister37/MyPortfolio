@@ -1,14 +1,27 @@
-const GROUP_PROJECT_SLUGS = new Set(["kdgrides", "roometrix"]);
-const PERSONAL_PROJECT_SLUGS = new Set(["packplay", "servicepulse"]);
+import type { Lang } from "../data/site-copy";
 
-export function isGroupProject(project: { slug: string }) {
-  return GROUP_PROJECT_SLUGS.has(project.slug);
-}
+const projectTypes = {
+  hackathon: { en: "Hackathon project", pl: "Projekt hackathonowy" },
+  personal: { en: "Personal project", pl: "Projekt własny" },
+  academic: { en: "Academic project", pl: "Projekt akademicki" },
+} as const;
 
-export type ProjectStatus = "team" | "personal" | "academic";
-
-export function getProjectStatus(project: { slug: string }): ProjectStatus {
-  if (GROUP_PROJECT_SLUGS.has(project.slug)) return "team";
-  if (PERSONAL_PROJECT_SLUGS.has(project.slug)) return "personal";
-  return "academic";
+export function getProjectTypeLabel(
+  project: { slug: string; categories: readonly string[] },
+  lang: Lang,
+) {
+  const categories = new Set(
+    project.categories.map((category) => category.trim().toLowerCase()),
+  );
+  for (const labels of Object.values(projectTypes)) {
+    if (
+      Object.values(labels).some((label) => categories.has(label.toLowerCase()))
+    ) {
+      return labels[lang];
+    }
+  }
+  // Older published data predates project-type categories.
+  return project.slug === "servicepulse" || categories.has("projekt osobisty")
+    ? projectTypes.personal[lang]
+    : projectTypes.academic[lang];
 }

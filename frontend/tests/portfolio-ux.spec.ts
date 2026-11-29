@@ -166,6 +166,95 @@ test("marks the configured project in progress at the top-right of the card", as
   expect(chip.y - media.y).toBeLessThan(20);
 });
 
+test("shows one localized project type on cards and keeps case study technology badges unique", async ({
+  page,
+}) => {
+  for (const [prefix, types] of [
+    ["", ["Personal project", "Academic project", "Hackathon project"]],
+    ["/pl", ["Projekt własny", "Projekt akademicki", "Projekt hackathonowy"]],
+  ] as const) {
+    await open(page, `${prefix}/projects/`);
+    for (const [index, slug] of [
+      "servicepulse",
+      "example-project",
+      "repository-showcase",
+    ].entries()) {
+      const card = page.locator(`[data-project-card="${slug}"]`);
+      await expect(card.locator("[data-project-type]")).toHaveText(
+        types[index],
+      );
+      await expect(card.getByText("Backend", { exact: true })).toHaveCount(0);
+    }
+
+    await open(page, `${prefix}/projects/servicepulse/`);
+    const main = page.getByRole("main");
+    await expect(main.locator("[data-project-type]")).toHaveText(types[0]);
+    await expect(
+      main.locator(".badge").filter({ hasText: /^Spring Boot$/ }),
+    ).toHaveCount(1);
+    await expect(
+      main.locator(".badge").filter({ hasText: /^Backend$/ }),
+    ).toHaveCount(0);
+  }
+});
+
+test("reserves Reset's full wrapped row before the reveal on a narrow viewport", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 840 });
+  await open(page, "/pl/projects/");
+  await page.evaluate(() => document.fonts.ready);
+  const group = filters(page, true);
+  const reset = group.getByRole("button", {
+    name: "Resetuj",
+    exact: true,
+    includeHidden: true,
+  });
+  const width = await group.evaluate((element) => {
+    const buttons = [...element.querySelectorAll("button[aria-pressed]")];
+    const gap = Number.parseFloat(getComputedStyle(element).columnGap);
+    const reset = element.querySelector("button:disabled:last-child")!;
+    const categoriesWidth = buttons.reduce(
+      (total, button) => total + button.getBoundingClientRect().width,
+      0,
+    );
+    return Math.ceil(
+      innerWidth -
+        element.clientWidth +
+        categoriesWidth +
+        buttons.length * gap +
+        reset.getBoundingClientRect().width / 2,
+    );
+  });
+  await page.setViewportSize({ width, height: 840 });
+  const category = group.getByRole("button", { name: "Backend", exact: true });
+  const finalCategory = group.locator("button[aria-pressed]").last();
+  const resetTop = () =>
+    reset.evaluate((node) => (node as HTMLButtonElement).offsetTop);
+  const top = await resetTop();
+  expect(top).toBeGreaterThan(
+    await finalCategory.evaluate(
+      (node) => (node as HTMLButtonElement).offsetTop,
+    ),
+  );
+  await expect(reset).toBeHidden();
+  const results = page.locator(".project-filter-results");
+  const gridTop = () =>
+    results.evaluate(
+      (node) =>
+        node.getBoundingClientRect().top -
+        node.parentElement!.getBoundingClientRect().top,
+    );
+  const before = await gridTop();
+  await category.click();
+  await expect(reset).toHaveCSS("opacity", "1");
+  expect(await resetTop()).toBe(top);
+  expect(await gridTop()).toBeCloseTo(before, 1);
+  await reset.click();
+  await expect(reset).toBeHidden();
+  expect(await gridTop()).toBeCloseTo(before, 1);
+});
+
 test("reconnects controls and retains the theme through an internal round trip", async ({
   page,
 }) => {
@@ -201,6 +290,10 @@ test("reconnects controls and retains the theme through an internal round trip",
   const java = page
     .locator("#skills")
     .getByRole("button", { name: "Java", exact: true });
+  await page
+    .locator("#skills summary")
+    .filter({ hasText: /^Backend/ })
+    .click();
   await java.click();
   await expect(java).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("html")).toHaveAttribute(
@@ -210,7 +303,7 @@ test("reconnects controls and retains the theme through an internal round trip",
   expect(await page.evaluate(() => performance.timeOrigin)).toBe(timeOrigin);
 });
 
-test("eases the technology marquee down to twenty percent and back without resetting position", async ({
+test("stops the technology marquee on hover and resumes without resetting position", async ({
   page,
 }) => {
   await open(page, "/projects/");
@@ -236,13 +329,19 @@ test("eases the technology marquee down to twenty percent and back without reset
   const fullSpeed = await read();
   expect(fullSpeed.rate).toBe(1);
   await wrapper.hover();
-  await expect.poll(async () => (await read()).rate).toBeCloseTo(0.2, 1);
-  const slow = await read();
-  expect(slow.time).toBeGreaterThan(fullSpeed.time);
-  await expect.poll(async () => (await read()).x).not.toBe(slow.x);
+  await expect.poll(async () => (await read()).rate).toBe(0);
+  const stopped = await read();
+  expect(stopped.time).toBeGreaterThan(fullSpeed.time);
+  await page.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  expect(await read()).toEqual(stopped);
   await page.mouse.move(10, 10);
   await expect.poll(async () => (await read()).rate).toBeCloseTo(1, 1);
-  expect((await read()).time).toBeGreaterThan(slow.time);
+  expect((await read()).time).toBeGreaterThan(stopped.time);
 });
 
 test("reverses panel and backdrop effects for Escape, the close action, and the backdrop", async ({
@@ -459,6 +558,11 @@ test("expands and collapses multiple skill groups with real height, opacity, and
 }) => {
   await open(page, "/#skills");
   const skills = page.locator("#skills");
+  await expect(skills.locator("details[open]")).toHaveCount(0);
+  await skills
+    .locator("summary")
+    .filter({ hasText: /^Backend/ })
+    .press("Enter");
   const java = skills.getByRole("button", { name: "Java", exact: true });
   const python = skills.getByRole("button", { name: "Python", exact: true });
   const javaPanel = await skillPanel(page, java);
@@ -540,6 +644,17 @@ test("expands and collapses multiple skill groups with real height, opacity, and
     .filter({ has: page.getByText("Frontend", { exact: true }) });
   await frontend.locator("summary").click();
   await expect(frontend).toHaveAttribute("open");
+  const fundamentals = frontend.getByRole("button", {
+    name: "Fundamentals",
+    exact: true,
+  });
+  await fundamentals.press("Enter");
+  const fundamentalPanel = await skillPanel(page, fundamentals);
+  for (const name of ["HTML", "CSS", "JavaScript", "TypeScript"]) {
+    await expect(
+      fundamentalPanel.getByText(name, { exact: true }),
+    ).toBeVisible();
+  }
   await frontend.getByRole("button", { name: "CSS", exact: true }).click();
   await frontend.getByRole("button", { name: "React", exact: true }).click();
   await expect(
@@ -549,6 +664,18 @@ test("expands and collapses multiple skill groups with real height, opacity, and
     frontend.getByText("React Router", { exact: true }),
   ).toBeVisible();
   await expect(frontend.getByRole("button", { name: "HTML" })).toHaveCount(0);
+  for (const [name, entries] of [
+    ["Automation", ["Playwright", "Cypress", "Selenium"]],
+    ["Tools", ["npm", "pnpm", "Vite", "webpack", "ESLint", "Oxlint"]],
+  ] as const) {
+    const group = frontend.getByRole("button", { name, exact: true });
+    await group.click();
+    const panel = await skillPanel(page, group);
+    for (const entry of entries) {
+      await expect(panel.getByText(entry, { exact: true })).toBeVisible();
+    }
+  }
+  await expect(fundamentals).toHaveAttribute("aria-expanded", "true");
 });
 
 test("keeps reduced-motion disclosure, filters, and modal controls functional in Polish", async ({
@@ -556,6 +683,11 @@ test("keeps reduced-motion disclosure, filters, and modal controls functional in
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await open(page, "/pl/#skills");
+  await expect(page.locator("#skills details[open]")).toHaveCount(0);
+  await page
+    .locator("#skills summary")
+    .filter({ hasText: /^Backend/ })
+    .press("Enter");
   const java = page.getByRole("button", { name: "Java", exact: true });
   const panel = await skillPanel(page, java);
   await java.press("Enter");
@@ -563,6 +695,13 @@ test("keeps reduced-motion disclosure, filters, and modal controls functional in
   await expect(panel).toHaveCSS("transition-duration", "0s");
   await java.press("Space");
   await expect(panel).toHaveCSS("height", "0px");
+  await page
+    .locator("#skills summary")
+    .filter({ hasText: /^Frontend/ })
+    .press("Enter");
+  for (const name of ["Podstawy", "Automatyzacja", "Narzędzia"]) {
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  }
 
   await open(page, "/pl/projects/");
   const group = filters(page, true);

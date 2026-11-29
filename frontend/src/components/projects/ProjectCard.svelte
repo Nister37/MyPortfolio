@@ -4,7 +4,7 @@
   import ProjectRepositoryAction from "./ProjectRepositoryAction.svelte";
   import Code2 from "lucide-svelte/icons/code-2";
   import ExternalLink from "lucide-svelte/icons/external-link";
-  import { getProjectStatus } from "../../lib/project-flags";
+  import { getProjectTypeLabel } from "../../lib/project-flags";
   import type { Project } from "../../lib/cms/projects";
 
   export let project: Project;
@@ -47,7 +47,7 @@
       const from = marquee.playbackRate;
       const started = performance.now();
       function step(now: number) {
-        if (!marquee || marquee.playState === "idle") return;
+        if (marquee.playState === "idle") return;
         const fraction = Math.min((now - started) / duration, 1);
         const eased = fraction * fraction * (3 - 2 * fraction);
         marquee.updatePlaybackRate(from + (rate - from) * eased);
@@ -56,20 +56,20 @@
       rateFrame = requestAnimationFrame(step);
     }
 
-    const slow = (event: PointerEvent) => {
-      if (event.pointerType === "mouse") rampRate(0.2, 500);
+    const stop = (event: PointerEvent) => {
+      if (event.pointerType === "mouse") rampRate(0, 500);
     };
     const resume = (event: PointerEvent) => {
       if (event.pointerType === "mouse") rampRate(1, 600);
     };
-    containerEl.addEventListener("pointerenter", slow);
+    containerEl.addEventListener("pointerenter", stop);
     containerEl.addEventListener("pointerleave", resume);
     checkOverflow();
     const ro = new ResizeObserver(checkOverflow);
     if (containerEl) ro.observe(containerEl);
     return () => {
       cancelAnimationFrame(rateFrame);
-      containerEl.removeEventListener("pointerenter", slow);
+      containerEl.removeEventListener("pointerenter", stop);
       containerEl.removeEventListener("pointerleave", resume);
       motion.removeEventListener("change", updateMotion);
       ro.disconnect();
@@ -79,19 +79,7 @@
   $: caseStudyLabel = lang === "pl" ? "Studium przypadku" : "Case study";
   $: liveDemoLabel = lang === "pl" ? "Wersja live" : "Live demo";
   $: technologiesLabel = lang === "pl" ? "Technologie" : "Technologies";
-  $: status = getProjectStatus(project);
-  $: statusLabel = {
-    en: {
-      team: "Team project",
-      personal: "Personal project",
-      academic: "Academic project",
-    },
-    pl: {
-      team: "Projekt zespołowy",
-      personal: "Projekt własny",
-      academic: "Projekt akademicki",
-    },
-  }[lang][status];
+  $: typeLabel = getProjectTypeLabel(project, lang);
 </script>
 
 <article class="project-strip-card">
@@ -102,19 +90,14 @@
     {:else}
       <div class="project-strip-card__fallback" aria-hidden="true">
         <Code2 size={32} strokeWidth={1.5} />
-        <span>{project.categories[0] ?? "Software"}</span>
       </div>
     {/if}
   </div>
 
   <div class="project-strip-card__body">
-    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs">
-      <span class="font-medium text-primary">
-        {project.categories[0] ?? "Software"}
-      </span>
-      <span class="text-base-content/25" aria-hidden="true">•</span>
-      <span class="text-base-content/55">{statusLabel}</span>
-    </div>
+    <p class="text-primary text-xs font-medium" data-project-type>
+      {typeLabel}
+    </p>
 
     <svelte:element
       this={headingTag}

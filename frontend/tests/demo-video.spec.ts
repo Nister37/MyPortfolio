@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import demoAssets from "./fixtures/demo-assets.json" with { type: "json" };
 
 const tracker = "https://umami-production-59f2.up.railway.app";
@@ -6,6 +6,18 @@ const tracker = "https://umami-production-59f2.up.railway.app";
 test.beforeEach(async ({ context }) => {
   await context.route(`${tracker}/**`, (route) => route.abort());
 });
+
+async function expectCenteredPlayIcon(section: Locator) {
+  const frame = section.locator("[data-demo-video-frame]");
+  const icon = section.locator("[data-demo-video-play-icon]");
+  await icon.scrollIntoViewIfNeeded();
+  await expect(icon).toBeInViewport({ ratio: 1 });
+  const stage = (await frame.boundingBox())!;
+  const play = (await icon.boundingBox())!;
+  expect(play.width).toBeGreaterThan(60);
+  expect(play.x + play.width / 2).toBeCloseTo(stage.x + stage.width / 2, 0);
+  expect(play.y + play.height / 2).toBeCloseTo(stage.y + stage.height / 2, 0);
+}
 
 test("plays the Air Freight preview demo with English captions", async ({
   page,
@@ -18,6 +30,7 @@ test("plays the Air Freight preview demo with English captions", async ({
     "Air Freight Operations walkthrough",
   );
   await expect(section.locator("video")).toHaveCount(0);
+  await expectCenteredPlayIcon(section);
   await section.locator("[data-demo-video-trigger]").click();
 
   const video = section.locator("video");
@@ -392,6 +405,7 @@ test.describe("Polish mobile layout and light theme", () => {
     expect(overflow).toBe(false);
     expect(mediaRequests).toEqual([]);
 
+    await expectCenteredPlayIcon(section);
     await section.locator("[data-demo-video-trigger]").tap();
     const video = section.locator("video[data-demo-video-player]");
     await expect(video).toBeVisible();

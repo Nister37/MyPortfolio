@@ -80,7 +80,7 @@ const projects = [
     title: "ServicePulse",
     slug: "servicepulse",
     summary: "A Spring Boot service monitor.",
-    categories: ["Backend", "DevOps"],
+    categories: ["Backend", "DevOps", "Spring Boot"],
     stack: [
       "Java 21",
       "Spring Boot",
@@ -219,7 +219,7 @@ const projects = [
     slug: "repository-showcase",
     developmentStatus: "in-progress",
     summary: "A project composed of several services.",
-    categories: ["Platform"],
+    categories: ["Platform", "Hackathon project"],
     featured: true,
     githubUrl: "https://github.com/portfolio-fixture/legacy",
     repositories: [

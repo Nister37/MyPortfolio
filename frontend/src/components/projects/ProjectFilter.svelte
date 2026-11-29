@@ -96,18 +96,17 @@
         {category}
       </button>
     {/each}
-    <div class="filter-reset" class:active={selected.length > 0}>
-      <div class="filter-reset__clip">
-        <button
-          type="button"
-          class="btn btn-error btn-sm mobile-touch-target"
-          disabled={selected.length === 0}
-          on:click={resetFilters}
-        >
-          {labels.reset}
-        </button>
-      </div>
-    </div>
+    {#if categories.length > 0}
+      <button
+        type="button"
+        class="filter-reset btn btn-error btn-sm mobile-touch-target"
+        class:active={selected.length > 0}
+        disabled={selected.length === 0}
+        on:click={resetFilters}
+      >
+        {labels.reset}
+      </button>
+    {/if}
   </div>
 
   <div class="project-filter-results" use:animateHeight>
@@ -136,31 +135,26 @@
   }
 
   .filter-reset {
-    display: grid;
-    grid-template-columns: 0fr;
+    /* Reserve the button's full flex slot, including a new row when needed. */
+    flex: none;
     opacity: 0;
     visibility: hidden;
+    clip-path: inset(-0.25rem 100% -0.25rem -0.25rem);
     transform: scale(0.96);
     transform-origin: left center;
     transition:
-      grid-template-columns 280ms ease,
+      clip-path 280ms ease,
       opacity 220ms ease,
       transform 280ms ease,
       visibility 0s 280ms;
   }
 
   .filter-reset.active {
-    grid-template-columns: 1fr;
     opacity: 1;
     visibility: visible;
+    clip-path: inset(-0.25rem);
     transform: scale(1);
     transition-delay: 0s;
-  }
-
-  .filter-reset__clip {
-    min-width: 0;
-    overflow: hidden;
-    white-space: nowrap;
   }
 
   @media (prefers-reduced-motion: reduce) {

@@ -196,7 +196,7 @@
               alt=""
               loading="lazy"
               decoding="async"
-              class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
+              class="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.01]"
               onerror={() => {
                 posterFailed = true;
               }}
@@ -214,6 +214,7 @@
 
           <span
             class="bg-primary text-primary-content ring-base-100/40 relative z-10 flex h-16 w-16 items-center justify-center rounded-full shadow-lg ring-4 transition-transform duration-200 group-hover:scale-105 group-focus-visible:scale-105 sm:h-20 sm:w-20"
+            data-demo-video-play-icon
             aria-hidden="true"
           >
             <svg

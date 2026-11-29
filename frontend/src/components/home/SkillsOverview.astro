@@ -3,7 +3,7 @@ import Section from "../layout/Section.astro";
 import SkillMeter from "./SkillMeter.astro";
 import SkillEntry from "./SkillEntry.astro";
 import { skillCategories } from "../../data/skills";
-import type { SkillLevel } from "../../data/skills";
+import type { Skill, SkillLevel } from "../../data/skills";
 import { homeCopy } from "../../data/site-copy";
 import "../../styles/components/skills-overview.css";
 
@@ -23,6 +23,14 @@ function categoryName(category: string) {
   return (
     copy.categoryLabels[category as keyof typeof copy.categoryLabels] ??
     category
+  );
+}
+
+function countTechnologies(skills: Skill[]): number {
+  return skills.reduce(
+    (count, skill) =>
+      count + (skill.group ? 0 : 1) + countTechnologies(skill.children ?? []),
+    0,
   );
 }
 ---
@@ -54,7 +62,7 @@ function categoryName(category: string) {
     <div class="skills-list mt-4">
       {
         skillCategories.map(({ category, skills }, index) => (
-          <details class="skill-row border-base-300" open={index === 0}>
+          <details class="skill-row border-base-300">
             <summary class="focus-visible:ring-primary flex cursor-pointer list-none items-center gap-4 py-4 focus:outline-none focus-visible:ring-2">
               <svg
                 class="skill-row__chevron text-primary h-4 w-4 shrink-0 transition-transform"
@@ -72,12 +80,7 @@ function categoryName(category: string) {
               </svg>
               <span class="font-semibold">{categoryName(category)}</span>
               <span class="text-base-content/45 ml-auto text-xs">
-                {skills.length +
-                  skills.reduce(
-                    (count, skill) => count + (skill.children?.length ?? 0),
-                    0,
-                  )}{" "}
-                {copy.technologies}
+                {countTechnologies(skills)} {copy.technologies}
               </span>
             </summary>
 
@@ -92,6 +95,7 @@ function categoryName(category: string) {
                 {skills.map((skill, skillIndex) => (
                   <SkillEntry
                     {skill}
+                    {lang}
                     childrenId={`skill-${index}-${skillIndex}-children`}
                     hierarchical={
                       category === "Backend" || category === "Frontend"

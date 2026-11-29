@@ -4,6 +4,7 @@ export type Skill = {
   name: string;
   level?: SkillLevel;
   children?: Skill[];
+  group?: { pl: string };
 };
 
 export type SkillCategory = {
@@ -84,19 +85,25 @@ export const skillCategories: SkillCategory[] = [
   {
     category: "Frontend",
     skills: [
-      { name: "HTML", level: 4 },
       {
-        name: "CSS",
-        level: 4,
+        name: "Fundamentals",
+        group: { pl: "Podstawy" },
         children: [
-          { name: "Tailwind CSS" },
-          { name: "DaisyUI" },
-          { name: "Bootstrap", level: 3 },
-          { name: "Sass" },
+          { name: "HTML", level: 4 },
+          {
+            name: "CSS",
+            level: 4,
+            children: [
+              { name: "Tailwind CSS" },
+              { name: "DaisyUI" },
+              { name: "Bootstrap", level: 3 },
+              { name: "Sass" },
+            ],
+          },
+          { name: "JavaScript", level: 4 },
+          { name: "TypeScript", level: 4 },
         ],
       },
-      { name: "JavaScript", level: 4 },
-      { name: "TypeScript", level: 4 },
       {
         name: "React",
         level: 2,
@@ -113,10 +120,28 @@ export const skillCategories: SkillCategory[] = [
       { name: "Svelte", level: 3 },
       { name: "Vue", level: 2 },
       { name: "Angular", level: 1 },
-      { name: "Vite" },
       { name: "Zod" },
-      { name: "Playwright" },
-      { name: "Cypress", level: 2 },
+      {
+        name: "Automation",
+        group: { pl: "Automatyzacja" },
+        children: [
+          { name: "Playwright" },
+          { name: "Cypress", level: 2 },
+          { name: "Selenium" },
+        ],
+      },
+      {
+        name: "Tools",
+        group: { pl: "Narzędzia" },
+        children: [
+          { name: "npm" },
+          { name: "pnpm" },
+          { name: "Vite" },
+          { name: "webpack" },
+          { name: "ESLint" },
+          { name: "Oxlint" },
+        ],
+      },
     ],
   },
   {

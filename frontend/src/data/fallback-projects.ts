@@ -8,7 +8,7 @@ export const fallbackProjects: (Omit<Project, "repositories" | "demoVideos"> & {
     slug: "packplay",
     summary:
       "Backend for coordinating personal and shared equipment before group activities, including reusable checklists, responsibility transfers, readiness summaries, notifications, and real-time updates.",
-    categories: ["Backend", "Automation"],
+    categories: ["Hackathon project", "Backend", "Automation"],
     stack: [
       "TypeScript",
       "NestJS",

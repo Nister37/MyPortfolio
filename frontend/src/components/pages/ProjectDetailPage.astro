@@ -10,7 +10,7 @@ import { projectDetailCopy, siteMetadata } from "../../data/site-copy";
 import type { Lang } from "../../data/site-copy";
 import { getPublishedDemoVideos } from "../../data/published-demo-videos";
 import { materializeProjectDemoVideos } from "../../lib/cms/demo-video-assets";
-import { isGroupProject } from "../../lib/project-flags";
+import { getProjectTypeLabel } from "../../lib/project-flags";
 import type { Project } from "../../lib/cms/projects";
 import { base } from "../../lib/url";
 
@@ -24,7 +24,8 @@ const { project, localePaths, lang = "en" } = Astro.props;
 const copy = projectDetailCopy[lang];
 const allProjectsHref =
   lang === "pl" ? `${base}pl/projects` : `${base}projects`;
-const groupProject = isGroupProject(project);
+const typeLabel = getProjectTypeLabel(project, lang);
+const stack = [...new Set(project.stack)];
 const demoVideos = await materializeProjectDemoVideos(
   project.demoVideos.length > 0
     ? project.demoVideos
@@ -62,19 +63,8 @@ const hasMermaidDiagrams = proseSections.some((section) =>
         >{copy.allProjects}</a
       >
 
-      <div class="mt-6 flex flex-wrap gap-2">
-        {
-          project.categories.map((cat) => (
-            <span class="badge badge-outline">{cat}</span>
-          ))
-        }
-        {
-          groupProject && (
-            <span class="badge badge-sm badge-primary">
-              {copy.groupProject}
-            </span>
-          )
-        }
+      <div class="mt-6">
+        <span class="badge badge-outline" data-project-type>{typeLabel}</span>
       </div>
 
       <IconHeading icon="code-2" class="mt-4 text-4xl font-bold tracking-tight">
@@ -84,13 +74,18 @@ const hasMermaidDiagrams = proseSections.some((section) =>
         {project.summary}
       </p>
 
-      <div class="mt-5 flex flex-wrap gap-2">
-        {
-          project.stack.map((item) => (
-            <span class="badge badge-outline">{item}</span>
-          ))
-        }
-      </div>
+      {
+        stack.length > 0 && (
+          <ul
+            class="mt-5 flex flex-wrap gap-2"
+            aria-label={lang === "pl" ? "Technologie" : "Technologies"}
+          >
+            {stack.map((item) => (
+              <li class="badge badge-outline">{item}</li>
+            ))}
+          </ul>
+        )
+      }
 
       {
         demoVideos.length > 0 && (
